@@ -1,0 +1,31 @@
+:root {
+  --bg: #14110f;
+  --fg: #f2e6d0;
+  --accent: #f0a33a;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.title-screen {
+  display: grid;
+  place-content: center;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.title-screen h1 {
+  color: var(--accent);
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  margin: 0;
+}

@@ -1,0 +1,22 @@
+# Project facts
+
+Original solo dice-tactics browser game named Lanternfall. React + Vite + TypeScript strict, static SPA.
+
+- Spec (source of truth for rules): docs/SPEC.md. Feature list with pass flags: docs/features.json. Session log: docs/progress.md.
+- `one-card-dungeon.md` describes a commercial game used only as a mechanics reference. Never copy its name, story, monsters, maps, classes, text or art.
+- Rules live only in `src/engine/` (pure TS, no React imports). UI dispatches engine actions; it never re-implements rules.
+- Engine tests derive expectations from docs/SPEC.md §4. Change a spec-derived test only together with a SPEC change and a decision-log entry.
+- Node >= 20 via fnm (`fnm` is set up in ~/.zshrc). Stack: Vite 8, React 19, TypeScript 7 (strict), Vitest 5, fast-check, Playwright (Chromium), oxlint, Prettier.
+- Commands: dev server `npm run dev` · all checks `npm run verify` (typecheck, lint, format check, unit tests, build) · one test file `npx vitest run <path>` · browser tests `npm run e2e` · fix formatting `npm run format`. Planned at M3: `npm run sim`.
+- Lint (`.oxlintrc.json`) forbids `src/engine`, `src/content`, `src/sim` from importing react, react-dom, `ui/` or `persist/`.
+- Prettier ignores all `*.md` files on purpose; keep docs hand-formatted.
+
+# Session routine
+1. Read docs/progress.md and docs/features.json; pick the highest-priority failing feature of the current milestone.
+2. Run `npm run verify` before changing anything.
+3. Work on one feature; mark `passes: true` only with evidence logged in docs/progress.md.
+
+# Modules (read only when the trigger applies)
+Operating manual: reports/Evidence based AI agent operating manual.md
+- Code change → §3.4 COD, §3.8 TST · Bug → §3.5 DBG · Refactor → §3.6 REF
+- Balance or rule-change experiments → §3.17 EVL · Multi-session handover → §3.14 MEM, ALG-10
