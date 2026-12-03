@@ -1,7 +1,7 @@
 import { dist } from './geometry'
 import { compareReadingOrder, samePos, tileAt } from './grid'
 import { hasLineOfSight } from './los'
-import { shortestPaths, stepCost } from './path'
+import { shortestPaths } from './path'
 import type { GameState, Monster } from './state'
 import type { Grid, Pos } from './types'
 
@@ -96,17 +96,25 @@ export function chooseMonsterPath(
 
   const best2 = pick(shots, tier2)
   if (best2) {
-    // Advance along the path as far as Speed allows, ending on the furthest free tile.
-    const steps = pathTo(best2.pos)
-    let spent = 0
-    let prev = m.pos
-    let lastEnd = -1
-    steps.forEach((s, i) => {
-      spent += stepCost(prev, s)
-      prev = s
-      if (spent <= m.speed && canEnd(s)) lastEnd = i
-    })
-    return steps.slice(0, lastEnd + 1)
+    // v0.3: move to the tile reachable now with the lowest remaining route cost to the target.
+    const back = shortestPaths(g, best2.pos, { canEnter, diagonalSqueeze })
+    let bestTile: Candidate | undefined
+    let bestRemaining = Infinity
+    for (const c of endable) {
+      if (c.cost > m.speed) continue
+      const remaining = back.costTo(c.pos) ?? Infinity
+      if (
+        remaining < bestRemaining ||
+        (remaining === bestRemaining &&
+          bestTile !== undefined &&
+          (c.cost < bestTile.cost ||
+            (c.cost === bestTile.cost && compareReadingOrder(c.pos, bestTile.pos) < 0)))
+      ) {
+        bestTile = c
+        bestRemaining = remaining
+      }
+    }
+    return bestTile ? pathTo(bestTile.pos) : []
   }
 
   const best3 = pick(

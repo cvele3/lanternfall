@@ -61,3 +61,20 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Balance note for M5: Cinder Mite Speed 4 buys one diagonal (3) per turn, so mites advance one tile a turn on floor 1 — slow pacing.
 - Status: M4-01..M4-04 VERIFIED (with the caveats above).
 - Next: M5 content (12 floors) together with M3 simulator for balancing.
+
+## 2026-12-03 — Session 1 (cont.): M3 simulator + M5 content and balance
+- Bot (src/sim/bot.ts): per turn, all 6 assignments × every reachable end tile × (move→attack, attack→move), greedy attacks, scored with the exact monster-phase prediction (cached by hero tile + alive set). Reward heuristic: heal at ≤ 3 HP, else Range to 3, then lower of Attack/Defense.
+- Simulator (src/sim/simulate.ts, scripts/sim.ts via tsx): win rate with Wilson 95% CI, deaths by floor, turns/damage by floor, reward counts; fixed seed sets A–E; refuses invalid content.
+- Content: 12 floors in 4 zones, 5 monsters (SPEC §4.8 table updated to v1 stats).
+- Findings during tuning:
+  1. SPEC v0.3 monster rule fix: Tier 2 "advance along the cheapest path" froze Speed-2 Gloomcaps whose cheapest path began with a 3-cost diagonal → 600-turn stalls (seeds 59, 103, floor 4). New rule: move to the reachable tile with the lowest remaining route cost. Regression test written first and seen failing.
+  2. Bot hid forever behind walls → aggression now grows with turns without progress.
+  3. Validation caught a Slateback spawned on a wall; sim CLI now refuses invalid content.
+- Tuning log (win rate on 150–200 runs, set A unless noted): 100% (draft) → 6.7% (boss wall) → 82% → 64% → 71% → 85% → 63% → 42% → 46% → 60% → 45% → 55% → 39% → B/400: 38.8% (floor 9 31.8% of deaths) → C/400: 50.2%, 50.5% → A/200: 45.0%, 43.0%.
+- Evidence (final):
+  - Held-out `npm run sim -- --runs 400 --seeds D` → win 40.0% (95% CI 35.3–44.9%), worst floor 12 at 21.3% of deaths, 0 stalls. Targets met (25–45%, no floor > 30%).
+  - `npm run verify` → exit 0 (10 files, 114 tests incl. sim tests: no illegal bot actions, deterministic reports, Wilson reference values).
+  - `npm run e2e` → 5 passed, incl. new: clear floor 1 on seed 1 → reward → Floor 2 of 12.
+- Status: M3-01, M3-02, M5-01, M5-03 VERIFIED. M5-02 PARTIAL: reward/defeat/victory panels exist; victory screen not exercised end-to-end (needs a 12-floor e2e run).
+- Caveat: bot = careful player with perfect preview; human difficulty may differ — needs owner playtest.
+- Next: M6 classes, or owner playtest feedback first.

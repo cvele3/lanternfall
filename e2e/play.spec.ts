@@ -20,7 +20,7 @@ async function assignDice(page: Page, prefer: 'attack' | 'speed' = 'attack') {
 test.describe('one floor vertical slice (M4)', () => {
   test('assign dice, move, end the turn, and see the monsters respond', async ({ page }) => {
     await page.goto('/?seed=1')
-    await expect(page.getByTestId('progress')).toContainText('Floor 1 of 3 · Turn 1')
+    await expect(page.getByTestId('progress')).toContainText('Floor 1 of 12 · Turn 1')
 
     // Confirm stays disabled until every stat has a die; picking a held die swaps it.
     const confirm = page.getByTestId('confirm-dice')
@@ -75,5 +75,35 @@ test.describe('one floor vertical slice (M4)', () => {
     await assignDice(page)
     await page.getByTestId('monster-1').click()
     await expect(page.getByTestId('target-info')).toContainText(/Out of Range|No line of sight/)
+  })
+
+  test('clearing a floor offers a reward and descends to the next floor (R-05, R-15)', async ({
+    page,
+  }) => {
+    await page.goto('/?seed=1')
+    for (let turn = 0; turn < 30; turn++) {
+      await assignDice(page)
+      // Hit every monster in reach with as many hits as affordable.
+      for (;;) {
+        if (await page.getByTestId('reward-panel').isVisible()) break
+        const attackable = page.locator('[data-attackable="true"]')
+        if ((await attackable.count()) === 0) break
+        await attackable.first().click()
+        const hits = page.locator('[data-testid^="hit-"]')
+        await hits.last().click()
+      }
+      if (await page.getByTestId('reward-panel').isVisible()) {
+        await expect(page.getByTestId('log')).toContainText('Floor 1 cleared!')
+        await page.getByTestId('reward-heal').click()
+        await expect(page.getByTestId('progress')).toContainText('Floor 2 of 12')
+        await expect(page.getByTestId('dice-tray')).toBeVisible()
+        return
+      }
+      await page.getByTestId('end-turn').click()
+      await expect(page.getByTestId('dice-tray').or(page.getByTestId('game-over'))).toBeVisible()
+      if (await page.getByTestId('game-over').isVisible())
+        throw new Error('Died on floor 1 with seed 1')
+    }
+    throw new Error('Floor 1 not cleared within 30 turns on seed 1')
   })
 })

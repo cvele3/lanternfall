@@ -113,7 +113,7 @@
       "title": "Heuristic bot",
       "acceptance": "Bot completes runs without illegal actions over 1000 seeds",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M3-02",
@@ -121,7 +121,7 @@
       "title": "Simulator CLI and report",
       "acceptance": "npm run sim prints win rate with Wilson CI and death histogram; identical output for identical args",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M4-01",
@@ -161,7 +161,7 @@
       "title": "Original monsters and 12 floors",
       "acceptance": "Content validation passes for all floors",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M5-02",
@@ -177,7 +177,7 @@
       "title": "First balance pass",
       "acceptance": "Sim win rate within owner-approved target; no floor > 30% of deaths",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M6-01",

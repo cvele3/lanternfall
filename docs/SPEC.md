@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.2
+# Lanternfall — Design Spec v0.3
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -118,7 +118,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 1. Order: living monsters sorted by `dist` to hero ascending; ties by reading order of their tile. The order is fixed at the start of the monster phase (positions before anyone moves). Each monster then acts fully before the next, against the updated board. A monster's own previous tile never blocks its own shot.
 2. Let *shot tiles* = free tiles (or the monster's own tile) from which `dist ≤ monster.Range` and line of sight to the hero exist (current positions as blockers).
 3. **Tier 1** — if any shot tile is reachable this turn (path cost ≤ monster Speed): pick the one with the **largest** `dist` to the hero; ties → lowest path cost; ties → reading order. Move there.
-4. **Tier 2** — else, if any shot tile is reachable at all: pick the one with the lowest path cost (ties: larger `dist`, then reading order) and advance along that path as far as Speed allows, ending on the furthest free tile of the path.
+4. **Tier 2** — else, if any shot tile is reachable at all: pick the target shot tile with the lowest path cost (ties: larger `dist`, then reading order). Then move to the tile, among tiles reachable this turn where it can end (including staying), with the lowest remaining path cost to that target; ties → lower cost this turn → reading order. *(v0.3: v0.1–0.2 said "advance along the cheapest path", which froze Speed-2 monsters whose cheapest path began with a diagonal step costing 3. Found by the simulator as 600-turn stalls.)*
 5. **Tier 3** — else: among tiles reachable this turn, move to the one with smallest `dist` to the hero; ties → lowest cost → reading order. Staying put is a valid choice.
 6. After all moves: attackers = monsters with `dist ≤ Range` and sight; `damage = floor(ΣAttack ÷ heroDefenseTotal)`; Defense total is always ≥ 2 so no division by zero (assert anyway).
 
@@ -139,16 +139,16 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 ### 4.8 Original content (initial values — all tunable via simulator)
 **Hero, the Lampwright:** Health 6 (max 6); base Speed 1, Attack 1, Defense 1, Range 2.
 
-**Monsters** (draft stats, to be balanced in M3/M5):
+**Monsters** (v1 stats, balanced with the simulator in M5 — see §7 results):
 | Monster | HP | Speed | Attack | Defense | Range | Role |
 |---|---:|---:|---:|---:|---:|---|
-| Cinder Mite | 2 | 4 | 3 | 3 | 2 | melee swarm |
-| Shade Bat | 1 | 7 | 2 | 2 | 3 | fast flanker |
-| Gloomcap | 2 | 2 | 3 | 3 | 6 | slow artillery |
-| Slateback | 3 | 2 | 5 | 5 | 2 | tank |
-| Ashwyrm (floor 12) | 6 | 4 | 6 | 5 | 4 | boss |
+| Cinder Mite | 2 | 5 | 6 | 3 | 2 | melee swarm |
+| Shade Bat | 1 | 7 | 6 | 3 | 3 | fast flanker |
+| Gloomcap | 2 | 2 | 6 | 4 | 6 | slow artillery |
+| Slateback | 4 | 4 | 11 | 5 | 2 | tank |
+| Ashwyrm (floor 12) | 6 | 4 | 11 | 5 | 4 | boss |
 
-**Floors:** 12 hand-authored maps in 4 zones (Upper Shafts, Fungal Galleries, Flooded Works, The Furnace), each zone 3 floors of escalating count/mix; floor 12 is the Ashwyrm with escorts. Maps authored as ASCII in `src/content/floors/*.ts`, validated at build/test time (every spawn on floor, stairs present, all tiles reachable).
+**Floors:** 12 hand-authored maps in 4 zones (Upper Shafts, Fungal Galleries, Flooded Works, The Furnace), each zone 3 floors of escalating count/mix; floor 12 is the Ashwyrm with escorts. Maps authored as ASCII in `src/content/floors.ts`; monster mix per floor (v1): 2,3,3 / 3,4,4 / 4,4,3 / 5,5,3 (boss + 2 Shade Bats), validated at build/test time (every spawn on floor, stairs present, all tiles reachable).
 
 **Classes** (one optional per run; originals):
 | Class | Power | Frequency |
@@ -223,7 +223,10 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 - Bot: greedy one-turn lookahead — enumerates die assignments × end tiles × kill options, scores with `predictMonsterPhase` (damage taken, kills, HP). Optional deeper search later.
 - `npm run sim -- --runs 2000 --seed-set A` reports win rate with 95% Wilson interval, death-floor histogram, mean turns per floor, reward choices.
 - Every content or rule change is compared **paired on the same seed set** against the previous build; a change is accepted only if the target metric moves outside noise.
-- Initial target (owner to confirm): competent bot wins 25–45%; no single floor accounts for > 30% of deaths.
+- Target: competent bot wins 25–45%; no single floor accounts for > 30% of deaths.
+- v1 result (2026-12-03): tuned on seed set A (150–200 runs); intermediate checks on B and C; **final held-out check on set D, 400 runs: win rate 40.0% (95% CI 35.3–44.9%), worst floor 21.3% of deaths (floor 12)**. Most dangerous floors: 12, 10, 9.
+- Caveat: the bot sees the exact monster-phase prediction and searches every option each turn, so it approximates a careful player using threat preview. Human win rates without the preview are likely lower. Playtest feedback overrides simulator numbers.
+- Bot behaviour added during tuning: aggression grows with turns without progress, so neither side can wait forever.
 
 ## 8. Milestones (vertical slices; one per session where possible)
 | M | Deliverable | Exit evidence |
@@ -261,6 +264,7 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 | 6 | Autosave with RNG state (D-11) | No reroll-by-reload | Save only between floors |
 | 7 | Title Lanternfall; assists toggleable; GitHub Pages hosting | Owner decision 2026-12-03 | — |
 | 8 | Monster AI option B confirmed (D-05) | Owner decision 2026-12-03; keeps threat preview exact | Reference-style priority |
+| 9 | Tier 2 advances by remaining route cost, not along one fixed path (v0.3) | Slow monsters froze when the cheapest path began with an unaffordable diagonal | Follow the cheapest path prefix |
 
 ## 11. Owner decisions and open questions
 Answered 2026-12-03:

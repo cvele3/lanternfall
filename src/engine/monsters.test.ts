@@ -71,6 +71,14 @@ describe('monster movement — SPEC §4.5 option B', () => {
     expect(r.attackers).toEqual([])
   })
 
+  it('Tier 2: a slow monster still advances when its cheapest path starts with an unaffordable diagonal (v0.3)', () => {
+    // Target shot tile (4,3) costs 11 via a first diagonal step (3 > Speed 2).
+    // Reachable now: (1,0) leaves 9 to go, (0,1) leaves 10 → move to (1,0).
+    const open5 = Array.from({ length: 5 }, () => '.....')
+    const r = one(open5, pos(4, 4), { pos: pos(0, 0), stats: { range: 2, speed: 2 } })
+    expect(where(r)[1]).toEqual(pos(1, 0))
+  })
+
   it('ties on distance and cost are broken by reading order', () => {
     // shot tiles (3,2) and (2,3) both cost 8 from (0,0) and are both at distance 2
     const open7 = Array.from({ length: 7 }, () => '.......')
