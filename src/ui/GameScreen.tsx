@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import type { Campaign } from '../engine'
+import { PixelImg } from './art/Pixel'
+import { wordSprite } from './art/sprites'
 import { Board } from './Board'
 import { DiceTray } from './DiceTray'
 import styles from './game.module.css'
 import { LogPanel, RewardPanel, StatusPanel, TurnPanel } from './Panels'
 import { randomSeed } from './seed'
 import { useGame } from './useGame'
+
+const LOGO = wordSprite('LANTERNFALL')
 
 interface GameScreenProps {
   readonly campaign: Campaign
@@ -23,7 +27,8 @@ export function GameScreen({ campaign, seed, onExit }: GameScreenProps) {
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
-        <h1>Lanternfall</h1>
+        <h1 className="visually-hidden">Lanternfall</h1>
+        <PixelImg sprite={LOGO} scale={3} className={styles.logo} />
         <p data-testid="progress">
           Floor {state.floor + 1} of {campaign.floors.length} · Turn {state.turn}
         </p>

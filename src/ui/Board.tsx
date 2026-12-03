@@ -7,10 +7,23 @@ import {
   type GameState,
   type Pos,
 } from '../engine'
+import { spriteUrl } from './art/render'
+import {
+  floorTile,
+  HERO,
+  MONSTERS,
+  numberSprite,
+  STAIRS,
+  UNKNOWN_MONSTER,
+  WALL,
+  type Sprite,
+} from './art/sprites'
 import type { Frame } from './frames'
 import styles from './game.module.css'
 
-const T = 64 // tile size in SVG units
+const T = 64 // tile size in SVG units (16 sprite pixels × 4)
+const PX = T / 16
+const FLOOR_VARIANTS = 6
 const center = (p: Pos) => ({ x: p.x * T + T / 2, y: p.y * T + T / 2 })
 const key = (p: Pos) => `${p.x},${p.y}`
 const place = (p: Pos) => `column ${p.x + 1}, row ${p.y + 1}`
@@ -29,6 +42,50 @@ function activate(e: KeyboardEvent, fn: () => void) {
     e.preventDefault()
     fn()
   }
+}
+
+function SpriteImage({
+  sprite,
+  x,
+  y,
+  w = T,
+  h = T,
+}: {
+  sprite: Sprite
+  x: number
+  y: number
+  w?: number
+  h?: number
+}) {
+  return (
+    <image href={spriteUrl(sprite)} x={x} y={y} width={w} height={h} preserveAspectRatio="none" />
+  )
+}
+
+/** Pixel corner brackets around a tile (selection and target markers). */
+function Brackets({ className }: { className: string | undefined }) {
+  const L = 4 * PX
+  const t = PX
+  const parts: [number, number, number, number][] = [
+    [0, 0, L, t], [0, 0, t, L],
+    [T - L, 0, L, t], [T - t, 0, t, L],
+    [0, T - t, L, t], [0, T - L, t, L],
+    [T - L, T - t, L, t], [T - t, T - L, t, L],
+  ] // prettier-ignore
+  return (
+    <g className={className}>
+      {parts.map(([x, y, w, h], i) => (
+        <rect key={i} x={x} y={y} width={w} height={h} />
+      ))}
+    </g>
+  )
+}
+
+function HpBadge({ hp }: { hp: number }) {
+  const s = numberSprite(hp)
+  const w = s[0]!.length * PX
+  const h = s.length * PX
+  return <SpriteImage sprite={s} x={T - w} y={T - h} w={w} h={h} />
 }
 
 export function Board({
@@ -56,26 +113,40 @@ export function Board({
   const monsterPos = (id: number, fallback: Pos) => frame?.monsters[id] ?? fallback
   const preview = hovered && moves.has(key(hovered)) ? (tree?.pathTo(hovered) ?? null) : null
   const target = selectedTarget === null ? undefined : attacks.get(selectedTarget)
+  const light = center(heroPos)
 
-  const tiles = grid.tiles.map((tile, i) => {
-    const p = { x: i % grid.width, y: Math.floor(i / grid.width) }
-    return <rect key={i} className={styles[tile]} x={p.x * T} y={p.y * T} width={T} height={T} />
-  })
+  const tiles = useMemo(
+    () =>
+      grid.tiles.map((tile, i) => {
+        const x = i % grid.width
+        const y = Math.floor(i / grid.width)
+        const sprite =
+          tile === 'wall'
+            ? WALL
+            : tile === 'stairs'
+              ? STAIRS
+              : floorTile(((x * 7 + y * 13 + state.floor * 5) % FLOOR_VARIANTS) + 1)
+        return <SpriteImage key={i} sprite={sprite} x={x * T} y={y * T} />
+      }),
+    [grid, state.floor],
+  )
 
   const moveTargets = [...moves].map(([k, cost]) => {
     const [x, y] = k.split(',').map(Number) as [number, number]
     const p = { x, y }
     const isHovered = hovered !== null && samePos(hovered, p)
+    const label = numberSprite(cost, 'Y', 'k')
+    const lw = label[0]!.length * PX
+    const lh = label.length * PX
     return (
       <g key={k}>
         <rect
           className={styles.reachable}
           data-testid={`move-${x}-${y}`}
-          x={x * T + 2}
-          y={y * T + 2}
-          width={T - 4}
-          height={T - 4}
-          rx={6}
+          x={x * T + PX}
+          y={y * T + PX}
+          width={T - 2 * PX}
+          height={T - 2 * PX}
           role="button"
           tabIndex={0}
           aria-label={`Move to ${place(p)}, costs ${cost} Speed`}
@@ -87,14 +158,15 @@ export function Board({
           onBlur={() => setHovered(null)}
         />
         {isHovered && (
-          <text
-            className={styles.costLabel}
-            x={x * T + T / 2}
-            y={y * T + T / 2 + 6}
-            textAnchor="middle"
-          >
-            {cost}
-          </text>
+          <g pointerEvents="none">
+            <SpriteImage
+              sprite={label}
+              x={x * T + (T - lw) / 2}
+              y={y * T + (T - lh) / 2}
+              w={lw}
+              h={lh}
+            />
+          </g>
         )}
       </g>
     )
@@ -107,14 +179,52 @@ export function Board({
       aria-label={`Floor ${state.floor + 1} map`}
       data-testid="board"
     >
+      <defs>
+        <radialGradient
+          id="lantern-dark"
+          gradientUnits="userSpaceOnUse"
+          cx={light.x}
+          cy={light.y}
+          r={T * 6.5}
+        >
+          <stop offset="0" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.35" stopColor="#000" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.62" />
+        </radialGradient>
+        <radialGradient
+          id="lantern-warm"
+          gradientUnits="userSpaceOnUse"
+          cx={light.x}
+          cy={light.y}
+          r={T * 2.4}
+        >
+          <stop offset="0" stopColor="#ffb347" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
       <g>{tiles}</g>
+      <rect
+        className={styles.lightWarm}
+        width={grid.width * T}
+        height={grid.height * T}
+        fill="url(#lantern-warm)"
+        pointerEvents="none"
+      />
       <g>{moveTargets}</g>
 
       {preview && (
-        <polyline
-          className={styles.pathPreview}
-          points={[heroPos, ...preview].map((p) => `${center(p).x},${center(p).y}`).join(' ')}
-        />
+        <g className={styles.pathPreview} pointerEvents="none">
+          {preview.map((p, i) => (
+            <rect
+              key={i}
+              x={center(p).x - (i === preview.length - 1 ? 3 : 2) * PX}
+              y={center(p).y - (i === preview.length - 1 ? 3 : 2) * PX}
+              width={(i === preview.length - 1 ? 6 : 4) * PX}
+              height={(i === preview.length - 1 ? 6 : 4) * PX}
+            />
+          ))}
+        </g>
       )}
 
       {target && target.hasSight && (
@@ -133,18 +243,10 @@ export function Board({
         const attackable = (option?.maxHits ?? 0) > 0
         const selected = selectedTarget === m.id
         const select = () => onSelectTarget(m.id)
-        const classes = [
-          styles.unit,
-          styles.monster,
-          attackable && styles.attackable,
-          selected && styles.selected,
-        ]
-          .filter(Boolean)
-          .join(' ')
         return (
           <g
             key={m.id}
-            className={classes}
+            className={`${styles.unit} ${styles.monster}`}
             style={{ transform: `translate(${p.x * T}px, ${p.y * T}px)` }}
             data-testid={`monster-${m.id}`}
             data-attackable={attackable}
@@ -154,13 +256,13 @@ export function Board({
             onClick={interactive ? select : undefined}
             onKeyDown={interactive ? (e) => activate(e, select) : undefined}
           >
-            <rect x={8} y={8} width={T - 16} height={T - 16} rx={9} />
-            <text className={styles.glyph} x={16} y={24}>
-              {m.name[0]}
-            </text>
-            <text className={styles.hp} x={T / 2} y={T / 2 + 9} textAnchor="middle">
-              {m.hp}
-            </text>
+            <rect className={styles.hitArea} width={T} height={T} />
+            <g className={styles.bob}>
+              <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
+            </g>
+            <HpBadge hp={m.hp} />
+            {attackable && !selected && <Brackets className={styles.bracketsTarget} />}
+            {selected && <Brackets className={styles.bracketsSelected} />}
           </g>
         )
       })}
@@ -172,11 +274,16 @@ export function Board({
         aria-label={`You, ${state.hero.hp} of ${state.hero.maxHp} Health, ${place(heroPos)}`}
         role="img"
       >
-        <rect x={8} y={8} width={T - 16} height={T - 16} rx={9} />
-        <text className={styles.hp} x={T / 2} y={T / 2 + 9} textAnchor="middle">
-          {state.hero.hp}
-        </text>
+        <SpriteImage sprite={HERO} x={0} y={0} />
+        <HpBadge hp={state.hero.hp} />
       </g>
+
+      <rect
+        width={grid.width * T}
+        height={grid.height * T}
+        fill="url(#lantern-dark)"
+        pointerEvents="none"
+      />
     </svg>
   )
 }

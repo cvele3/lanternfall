@@ -78,3 +78,10 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Status: M3-01, M3-02, M5-01, M5-03 VERIFIED. M5-02 PARTIAL: reward/defeat/victory panels exist; victory screen not exercised end-to-end (needs a 12-floor e2e run).
 - Caveat: bot = careful player with perfect preview; human difficulty may differ — needs owner playtest.
 - Next: M6 classes, or owner playtest feedback first.
+
+## 2026-12-03 — Session 1 (cont.): pixel-art visual pass (owner request: "looks really bad")
+- Original 16×16 pixel art as text grids (src/ui/art/sprites.ts): hero with lantern, 5 monsters + fallback, stone wall, stairwell, procedural floor variants, 3×5 digit font (HP badges, move costs), 5×7 title lettering, pixel dice, flame Health icons. Rendered to cached SVG data URLs with crispEdges (src/ui/art/render.ts).
+- Board: sprite tiles, corner-bracket target/selection markers, dotted path preview, lantern lighting (radial darkness + warm flicker), idle bob; all motion off under prefers-reduced-motion.
+- UI: stepped pixel borders on panels/buttons, pixel title screen. Fonts: Pixelify Sans (headings) + VT323 (body/numbers), Latin subsets only, OFL-1.1, credited in docs/CREDITS.md.
+- Found while reviewing screenshots: Pixelify Sans digits are ambiguous at UI sizes ("5"≈"S", "2"≈"8": the stats panel read "Range 8" for Range 2) and "Confirm" rendered oddly (ligature) → body/number/button font switched to VT323. Selected dice were indistinguishable → dim unselected, framed selected.
+- Evidence: sprite sheet and in-game screenshots reviewed at 1200px and 390px; `npm run verify` → exit 0 (11 files, 129 tests incl. 15 sprite checks: 16×16, palette-only, every campaign monster has art); `npm run e2e` → 5 passed.

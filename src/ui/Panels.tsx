@@ -7,6 +7,8 @@ import {
   type Reward,
   type StatName,
 } from '../engine'
+import { PixelImg } from './art/Pixel'
+import { FLAME, FLAME_OUT } from './art/sprites'
 import styles from './game.module.css'
 import type { LogLine } from './useGame'
 
@@ -23,11 +25,7 @@ export function StatusPanel({ state }: { readonly state: GameState }) {
     <section className={styles.panel} aria-label="Status" data-testid="status">
       <div className={styles.health} aria-label={`Health ${hero.hp} of ${hero.maxHp}`}>
         {Array.from({ length: hero.maxHp }, (_, i) => (
-          <span
-            key={i}
-            className={i < hero.hp ? styles.flame : styles.flameOut}
-            aria-hidden="true"
-          />
+          <PixelImg key={i} sprite={i < hero.hp ? FLAME : FLAME_OUT} scale={3} />
         ))}
         <span className={styles.healthText}>
           {hero.hp}/{hero.maxHp}

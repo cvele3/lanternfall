@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { DieIndex, Stats } from '../engine'
+import { PixelImg } from './art/Pixel'
+import { dieSprite } from './art/sprites'
 import styles from './game.module.css'
 
 type Assignable = 'speed' | 'attack' | 'defense'
@@ -18,24 +20,8 @@ interface DiceTrayProps {
   readonly onConfirm: (a: Assignment) => void
 }
 
-const PIPS: Record<number, readonly [number, number][]> = {
-  1: [[1, 1]],
-  2: [[0, 0], [2, 2]],
-  3: [[0, 0], [1, 1], [2, 2]],
-  4: [[0, 0], [2, 0], [0, 2], [2, 2]],
-  5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]],
-  6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]],
-} // prettier-ignore
-
 export function Die({ value }: { readonly value: number }) {
-  return (
-    <svg className={styles.die} viewBox="0 0 30 30" aria-hidden="true">
-      <rect x={1} y={1} width={28} height={28} rx={6} />
-      {(PIPS[value] ?? []).map(([cx, cy], i) => (
-        <circle key={i} cx={7 + cx * 8} cy={7 + cy * 8} r={2.6} />
-      ))}
-    </svg>
-  )
+  return <PixelImg sprite={dieSprite(value)} scale={3} className={styles.die} />
 }
 
 /**
