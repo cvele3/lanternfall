@@ -47,3 +47,17 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Engine-side R-20 check: predictMonsterPhase equals the actual END_TURN result in every random-play end turn (UI preview is M7-03).
 - Status: M2-01..M2-06 VERIFIED.
 - Next: M3 bot + simulator (needs a first draft of real content to be meaningful; uses test campaign until M5).
+
+## 2026-12-03 — Session 1 (cont.): M4 UI vertical slice (done before M3, owner-approved reorder)
+- Reason for reorder: the simulator (M3) is only meaningful with real content (M5); a playable slice gives earlier feel feedback.
+- Content draft: src/content/{monsters,floors,campaign,validate}.ts — SPEC §4.8 monsters, 3 draft floors (Upper Shafts). validateCampaign checks stairs, spawns, types, connectivity; 7 broken-content cases each detected.
+- UI: src/ui/{useGame,frames,log,Board,DiceTray,Panels,GameScreen,seed}.ts(x) + game.module.css. `?seed=N` starts a reproducible run.
+- Bug found by e2e: app crashed on entering the hero phase. Cause: a concise-arrow useEffect returned the value of scrollIntoView(), which is a Promise in Chromium 159; React then called it as a cleanup function. Fixed with a block body + comment. Diagnosed via a development build (readable stack: `destroy_ is not a function`).
+- Evidence:
+  - `npm run verify` → exit 0 (9 files, 109 unit tests).
+  - `npm run e2e` → 4 passed: title; assign (swap + confirm gating) → move → end turn → damage log; monster becomes attackable and is hit (seed 1); out-of-reach monster explains why.
+  - Screenshots (desktop 1200px, mobile 390px) inspected: layout, reachable tiles, sight line, target panel, log. Fixed a doubled focus outline.
+- Not covered yet: animation verified only via frame unit test (not visually in motion); keyboard-only play not e2e-tested (M8-01).
+- Balance note for M5: Cinder Mite Speed 4 buys one diagonal (3) per turn, so mites advance one tile a turn on floor 1 — slow pacing.
+- Status: M4-01..M4-04 VERIFIED (with the caveats above).
+- Next: M5 content (12 floors) together with M3 simulator for balancing.

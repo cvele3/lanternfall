@@ -129,7 +129,7 @@
       "title": "Board rendering (SVG)",
       "acceptance": "Tiles, walls, stairs, hero and monster dice with HP render; scales to viewport",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M4-02",
@@ -137,7 +137,7 @@
       "title": "Dice tray and assignment UI",
       "acceptance": "Click/tap/keyboard assign; confirm disabled until valid permutation",
       "requirements": ["R-01", "R-02", "R-25"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M4-03",
@@ -145,7 +145,7 @@
       "title": "Move and attack interaction",
       "acceptance": "Reachable highlight + path cost; target highlight + cost per hit + max hits",
       "requirements": ["R-18", "R-19"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M4-04",
@@ -153,7 +153,7 @@
       "title": "End turn, monster animation, event log",
       "acceptance": "Monster moves animate from events; log lists damage math",
       "requirements": ["R-04"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M5-01",
