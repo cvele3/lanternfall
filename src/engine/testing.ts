@@ -7,6 +7,7 @@ import {
   DEFAULT_OPTIONS,
   SCHEMA_VERSION,
   type Campaign,
+  type ClassId,
   type GameOptions,
   type GameState,
   type Monster,
@@ -29,6 +30,7 @@ export const testCampaign: Campaign = {
   id: 'test',
   hero: { maxHp: 6, base: { speed: 1, attack: 1, defense: 1, range: 2 } },
   statCap: 9,
+  classRules: { brace: 2, skirmishSpeed: 3, emberDamage: 1, flipHealthCost: 1 },
   monsters: {
     mite: TEST_MONSTER,
     lump: { name: 'Test Lump', hp: 1, speed: 2, attack: 1, defense: 1, range: 2 },
@@ -78,6 +80,8 @@ export interface BuildInput {
   readonly floor?: number
   readonly seed?: number
   readonly options?: Partial<GameOptions>
+  readonly heroClass?: ClassId | null
+  readonly powerUsedThisFloor?: boolean
 }
 
 /** Build a consistent state directly, bypassing setup, for scenario tests. */
@@ -112,6 +116,10 @@ export function buildState(input: BuildInput, campaign: Campaign = testCampaign)
     totals,
     speedLeft: input.speedLeft ?? totals?.speed ?? 0,
     attackLeft: input.attackLeft ?? totals?.attack ?? 0,
+    heroClass: input.heroClass ?? null,
+    powerUsedThisFloor: input.powerUsedThisFloor ?? false,
+    braceReduction: 0,
+    skirmishedThisTurn: false,
   }
 }
 

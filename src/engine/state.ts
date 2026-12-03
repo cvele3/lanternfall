@@ -7,6 +7,22 @@ export type StatName = 'speed' | 'attack' | 'defense' | 'range'
 export const STAT_NAMES: readonly StatName[] = ['speed', 'attack', 'defense', 'range']
 export type Stats = Readonly<Record<StatName, number>>
 
+// ---- Classes (SPEC §4.8) --------------------------------------------------------------
+
+export type ClassId = 'warden' | 'tinker' | 'skirmisher' | 'emberwitch'
+export const CLASS_IDS: readonly ClassId[] = ['warden', 'tinker', 'skirmisher', 'emberwitch']
+
+export interface ClassRules {
+  /** Warden: damage removed by Brace. */
+  readonly brace: number
+  /** Skirmisher: Speed gained on the first kill each turn. */
+  readonly skirmishSpeed: number
+  /** Emberwitch: damage dealt by Ember (ignores Defense). */
+  readonly emberDamage: number
+  /** Tinker: Health paid per Flip (Flip needs more Health than this). */
+  readonly flipHealthCost: number
+}
+
 // ---- Static content -------------------------------------------------------------------
 
 export interface MonsterType {
@@ -37,6 +53,7 @@ export interface Campaign {
   readonly statCap: number
   readonly monsters: Readonly<Record<string, MonsterType>>
   readonly floors: readonly FloorDef[]
+  readonly classRules: ClassRules
 }
 
 // ---- Dynamic state (plain JSON) -------------------------------------------------------
@@ -85,6 +102,14 @@ export interface GameState {
   readonly totals: Stats | null
   readonly speedLeft: number
   readonly attackLeft: number
+  /** Chosen class, or null for none (R-17). */
+  readonly heroClass: ClassId | null
+  /** Once-per-floor power spent on this floor. */
+  readonly powerUsedThisFloor: boolean
+  /** Damage the Warden's Brace removes from this turn's monster phase (0 = none). */
+  readonly braceReduction: number
+  /** Skirmisher bonus already granted this turn. */
+  readonly skirmishedThisTurn: boolean
 }
 
 // ---- Actions, events, errors ----------------------------------------------------------
@@ -105,6 +130,11 @@ export type Action =
   | { readonly type: 'ATTACK'; readonly target: number; readonly hits: number }
   | { readonly type: 'END_TURN' }
   | { readonly type: 'CHOOSE_REWARD'; readonly reward: Reward }
+  | { readonly type: 'USE_POWER'; readonly power: 'brace' }
+  | { readonly type: 'USE_POWER'; readonly power: 'flip'; readonly die: DieIndex }
+  | { readonly type: 'USE_POWER'; readonly power: 'ember'; readonly target: number }
+
+export type PowerName = 'brace' | 'flip' | 'ember'
 
 export type GameEvent =
   | { readonly type: 'floorStarted'; readonly floor: number }
@@ -126,8 +156,25 @@ export type GameEvent =
       readonly totalAttack: number
       readonly defense: number
       readonly damage: number
+      /** Damage removed by Brace. */
+      readonly reduced: number
       readonly hpLeft: number
     }
+  | { readonly type: 'braced'; readonly amount: number }
+  | {
+      readonly type: 'flipped'
+      readonly die: number
+      readonly from: number
+      readonly to: number
+      readonly healthCost: number
+    }
+  | {
+      readonly type: 'ember'
+      readonly id: number
+      readonly damage: number
+      readonly hpLeft: number
+    }
+  | { readonly type: 'skirmish'; readonly speed: number }
   | { readonly type: 'floorCleared'; readonly floor: number }
   | { readonly type: 'rewardChosen'; readonly reward: Reward }
   | { readonly type: 'heroDied' }
@@ -148,6 +195,9 @@ export type RuleErrorCode =
   | 'insufficient-attack'
   | 'invalid-reward'
   | 'stat-capped'
+  | 'no-power'
+  | 'power-used'
+  | 'insufficient-health'
 
 export interface RuleError {
   readonly code: RuleErrorCode

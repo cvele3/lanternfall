@@ -7,6 +7,7 @@ import {
   type Reward,
   type StatName,
 } from '../engine'
+import { classInfo } from '../content/classes'
 import { PixelImg } from './art/Pixel'
 import { FLAME, FLAME_OUT } from './art/sprites'
 import styles from './game.module.css'
@@ -19,10 +20,23 @@ const LABEL: Record<StatName, string> = {
   range: 'Range',
 }
 
+function powerStatus(state: GameState): string {
+  if (state.heroClass === null) return ''
+  if (state.heroClass === 'skirmisher') return 'every turn'
+  if (state.braceReduction > 0) return 'active this turn'
+  return state.powerUsedThisFloor ? 'used on this floor' : 'ready'
+}
+
 export function StatusPanel({ state }: { readonly state: GameState }) {
   const { hero, totals } = state
+  const info = classInfo(state.heroClass)
   return (
     <section className={styles.panel} aria-label="Status" data-testid="status">
+      {state.heroClass !== null && (
+        <p className={styles.classLine} data-testid="class-status">
+          <strong>{info.name}</strong> · {info.power}: {powerStatus(state)}
+        </p>
+      )}
       <div className={styles.health} aria-label={`Health ${hero.hp} of ${hero.maxHp}`}>
         {Array.from({ length: hero.maxHp }, (_, i) => (
           <PixelImg key={i} sprite={i < hero.hp ? FLAME : FLAME_OUT} scale={3} />
@@ -59,14 +73,29 @@ export function StatusPanel({ state }: { readonly state: GameState }) {
 
 interface TurnPanelProps {
   readonly state: GameState
+  readonly campaign: Campaign
   readonly selectedTarget: number | null
   readonly disabled: boolean
   readonly onHit: (target: number, hits: number) => void
   readonly onEndTurn: () => void
+  readonly onBrace: () => void
+  readonly onEmber: (target: number) => void
 }
 
-export function TurnPanel({ state, selectedTarget, disabled, onHit, onEndTurn }: TurnPanelProps) {
+export function TurnPanel({
+  state,
+  campaign,
+  selectedTarget,
+  disabled,
+  onHit,
+  onEndTurn,
+  onBrace,
+  onEmber,
+}: TurnPanelProps) {
   const option = attackOptions(state).find((o) => o.target.id === selectedTarget)
+  const powerReady = !state.powerUsedThisFloor
+  const canEmber =
+    state.heroClass === 'emberwitch' && powerReady && !!option && option.inRange && option.hasSight
   let reason = ''
   if (option) {
     if (!option.inRange) reason = 'Out of Range.'
@@ -83,6 +112,17 @@ export function TurnPanel({ state, selectedTarget, disabled, onHit, onEndTurn }:
             · Defense {option.target.defense} (cost per hit) · Attack {option.target.attack} · Range{' '}
             {option.target.range} · Speed {option.target.speed}
           </p>
+          {canEmber && (
+            <button
+              type="button"
+              className={styles.powerButton}
+              disabled={disabled}
+              data-testid="power-ember"
+              onClick={() => onEmber(option.target.id)}
+            >
+              Ember: {campaign.classRules.emberDamage} damage <small>(free, ignores Defense)</small>
+            </button>
+          )}
           {reason ? (
             <p className={styles.hint}>{reason}</p>
           ) : (
@@ -105,6 +145,26 @@ export function TurnPanel({ state, selectedTarget, disabled, onHit, onEndTurn }:
         <p className={styles.hint}>
           Click a highlighted tile to move, or a monster to inspect and attack it.
         </p>
+      )}
+      {state.heroClass === 'warden' &&
+        (state.braceReduction > 0 ? (
+          <p className={styles.hint} data-testid="braced">
+            Braced: {state.braceReduction} less damage this turn.
+          </p>
+        ) : (
+          <button
+            type="button"
+            className={styles.powerButton}
+            disabled={disabled || !powerReady}
+            data-testid="power-brace"
+            onClick={onBrace}
+          >
+            Brace: −{campaign.classRules.brace} damage this turn{' '}
+            <small>{powerReady ? '(once per floor)' : '(used on this floor)'}</small>
+          </button>
+        ))}
+      {state.heroClass === 'emberwitch' && !option && powerReady && (
+        <p className={styles.hint}>Select a monster in Range and sight to use Ember.</p>
       )}
       <button
         type="button"

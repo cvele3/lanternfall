@@ -368,3 +368,104 @@ button:disabled {
   line-height: 1.3;
   color: #e3d6bf;
 }
+
+/* ---- classes ---- */
+
+.selectTitle {
+  font-size: 2.2rem;
+  font-weight: 400;
+  color: var(--accent-hi);
+  text-align: center;
+  margin: 12px 0 24px;
+}
+
+.classGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px;
+}
+
+.classCard {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  padding: 16px 12px;
+  text-align: center;
+  background: var(--panel);
+}
+.classCard:hover:not(:disabled) {
+  background: var(--panel-hi);
+}
+
+.className {
+  font-family: var(--font-display);
+  font-variant-ligatures: none;
+  font-size: 1.2rem;
+  color: var(--accent-hi);
+}
+.classPower {
+  color: var(--fg);
+}
+.classRules {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.classFlavour {
+  color: #8f8170;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.backButton {
+  display: block;
+  margin: 28px auto 0;
+}
+
+.classLine {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.classLine strong {
+  color: var(--accent-hi);
+  font-weight: 400;
+}
+
+.powerButton {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: #3b2a52;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    inset 0 calc(-1 * var(--px)) 0 0 #241933,
+    inset 0 var(--px) 0 0 #6a529a;
+}
+.powerButton:hover:not(:disabled) {
+  background: #4d3870;
+}
+
+.flipRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.flipLabel {
+  white-space: nowrap;
+  margin-right: 4px;
+}
+.flipRow .powerButton {
+  display: inline-block;
+  width: auto;
+  margin-top: 0;
+}

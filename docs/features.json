@@ -185,7 +185,7 @@
       "title": "Four original classes",
       "acceptance": "Scenario test per power and frequency; class select screen",
       "requirements": ["R-17"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M7-01",

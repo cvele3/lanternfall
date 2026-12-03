@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.3
+# Lanternfall — Design Spec v0.5
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -150,13 +150,19 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 
 **Floors:** 12 hand-authored maps in 4 zones (Upper Shafts, Fungal Galleries, Flooded Works, The Furnace), each zone 3 floors of escalating count/mix; floor 12 is the Ashwyrm with escorts. Maps authored as ASCII in `src/content/floors.ts`; monster mix per floor (v1): 2,3,3 / 3,4,4 / 4,4,3 / 5,5,3 (boss + 2 Shade Bats), validated at build/test time (every spawn on floor, stairs present, all tiles reachable).
 
-**Classes** (one optional per run; originals):
-| Class | Power | Frequency |
-|---|---|---|
-| Warden | Reduce the combined monster damage of one monster phase by 1 (min 0). | Once per floor |
-| Tinker | Flip one rolled Energy die to its opposite face (n → 7 − n) before assigning. | Once per floor |
-| Skirmisher | Your first diagonal step each turn costs 2 instead of 3. | Every turn |
-| Emberwitch | One hit this turn costs 2 less Attack (min 1) against its target's Defense. | Once per floor |
+**Classes** (one optional per run; originals; v0.4 revised before implementation):
+| Class | Power | When | Action |
+|---|---|---|---|
+| Warden | **Brace:** this turn's combined monster damage is reduced by `BRACE` (1; min 0). | Once per floor, during your turn, before ending it | `USE_POWER brace` |
+| Tinker | **Flip:** pay `FLIP_COST` Health (1; needs more Health than that) to turn one rolled Energy die to its opposite face (n → 7 − n). | Once per floor, before assigning dice | `USE_POWER flip die` |
+| Skirmisher | **Hit and run:** the first time you destroy a monster each turn, gain `SKIRMISH` Speed (4). | Every turn, automatic | — |
+| Emberwitch | **Ember:** deal 1 damage to a monster in Range and sight, ignoring Defense and costing no Attack. Can destroy it (and clear the floor). | Once per floor, during your turn | `USE_POWER ember target` |
+
+- "Once per floor" resets when a floor starts. Brace lasts until the end of the current turn.
+- The threat preview includes an active Brace.
+- Balance target: every class beats no class, and the spread between classes is ≤ 10 percentage points (simulator, held-out seeds).
+- v1 result (2026-12-03): first pass (Brace 2, Skirmish 3, free Flip) on set A/200: none 43.0%, Warden 80.0%, Tinker 83.0%, Skirmisher 57.5%, Emberwitch 57.5% — Warden and Tinker far too strong. Tuned to Brace 1, Skirmish 4, Flip costs 1 Health (the bot values that Health like damage taken). **Held-out set E, 400 runs each: none 38.5%, Warden 56.8%, Tinker 54.5%, Skirmisher 53.0%, Emberwitch 58.5% — spread 5.5 pp, all +14.5 to +20 pp over no class.**
+- v0.4 changes: Skirmisher was "first diagonal step each turn costs 2" (needs a turn-state-dependent path cost, hard to read in play); Emberwitch was "one hit costs 2 less" (a hidden pending modifier). Warden reduction starts at 2 instead of 1, subject to tuning.
 
 ## 5. Architecture
 
@@ -179,8 +185,10 @@ type Action =
   | { type: 'MOVE'; to: Pos }
   | { type: 'ATTACK'; target: MonsterId; hits: number }
   | { type: 'END_TURN' }
-  | { type: 'CHOOSE_REWARD'; reward: { kind: 'heal' } | { kind: 'upgrade'; stat: StatName } };
-  // USE_POWER added with classes (M6)
+  | { type: 'CHOOSE_REWARD'; reward: { kind: 'heal' } | { kind: 'upgrade'; stat: StatName } }
+  | { type: 'USE_POWER'; power: 'brace' }
+  | { type: 'USE_POWER'; power: 'flip'; die: 0|1|2 }
+  | { type: 'USE_POWER'; power: 'ember'; target: MonsterId };
 
 function step(campaign: Campaign, state: GameState, action: Action):
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -264,6 +272,8 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 | 6 | Autosave with RNG state (D-11) | No reroll-by-reload | Save only between floors |
 | 7 | Title Lanternfall; assists toggleable; GitHub Pages hosting | Owner decision 2026-12-03 | — |
 | 8 | Monster AI option B confirmed (D-05) | Owner decision 2026-12-03; keeps threat preview exact | Reference-style priority |
+| 11 | Tinker's Flip costs 1 Health; Brace 1; Skirmish +4 (v0.5) | Simulator: free Flip and Brace 2 gave 80–83% vs 57% for the others | Weaker numbers only (Tinker had no numeric knob) |
+| 10 | Skirmisher and Emberwitch redesigned before implementation (v0.4) | Simpler rules, visible effects, no path-cost state | Diagonal discount; pending hit discount |
 | 9 | Tier 2 advances by remaining route cost, not along one fixed path (v0.3) | Slow monsters froze when the cheapest path began with an unaffordable diagonal | Follow the cheapest path prefix |
 
 ## 11. Owner decisions and open questions

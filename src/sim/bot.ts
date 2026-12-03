@@ -47,12 +47,32 @@ const ASSIGNMENTS: readonly Extract<Action, { type: 'ASSIGN' }>[] = (
   defense: defense as DieIndex,
 }))
 
+/** Emberwitch: use Ember when it destroys the most dangerous monster in reach. */
+function tryEmberKill(c: Campaign, s: GameState, actions: Action[]): GameState | null {
+  if (s.heroClass !== 'emberwitch' || s.powerUsedThisFloor || s.phase !== 'hero') return null
+  const kills = attackOptions(s).filter(
+    (o) => o.inRange && o.hasSight && o.target.hp <= c.classRules.emberDamage,
+  )
+  if (kills.length === 0) return null
+  const best = kills.reduce((b, o) => (o.target.attack > b.target.attack ? o : b))
+  const action: Action = { type: 'USE_POWER', power: 'ember', target: best.target.id }
+  const r = step(c, s, action)
+  if (!r.ok) return null
+  actions.push(action)
+  return r.state
+}
+
 /** Spend Attack greedily: kill the most dangerous killable monster, else wound the most dangerous. */
 function greedyAttacks(c: Campaign, s: GameState, actions: Action[]): GameState {
-  let cur = s
+  let cur = tryEmberKill(c, s, actions) ?? s
   while (cur.phase === 'hero') {
     const opts = attackOptions(cur).filter((o) => o.maxHits > 0)
-    if (opts.length === 0) break
+    if (opts.length === 0) {
+      const embered = tryEmberKill(c, cur, actions)
+      if (embered === null) break
+      cur = embered
+      continue
+    }
     const killable = opts.filter((o) => o.maxHits >= o.target.hp)
     const pool = killable.length > 0 ? killable : opts
     const best = pool.reduce((b, o) =>
@@ -93,7 +113,7 @@ const totalHp = (s: GameState) => s.monsters.reduce((sum, m) => sum + m.hp, 0)
 function evaluate(s: GameState, start: GameState, cache: Cache, stuckTurns: number): number {
   if (s.phase === 'won' || s.phase === 'reward') return WEIGHTS.clear + s.hero.hp * 1000
   const p = predict(s, cache)
-  const damage = Math.floor(p.totalAttack / s.totals!.defense)
+  const damage = Math.max(0, Math.floor(p.totalAttack / s.totals!.defense) - s.braceReduction)
   if (damage >= s.hero.hp) return WEIGHTS.death - damage
   const kills = start.monsters.length - s.monsters.length
   const hpRemoved = totalHp(start) - totalHp(s)
@@ -110,18 +130,35 @@ function evaluate(s: GameState, start: GameState, cache: Cache, stuckTurns: numb
   )
 }
 
-/**
- * Full action sequence for the turn, starting in the assign phase.
- * `stuckTurns` = consecutive turns in which no monster lost Health (raises aggression).
- */
-export function planTurn(c: Campaign, start: GameState, stuckTurns = 0): Action[] {
-  if (start.phase !== 'assign')
-    throw new Error(`planTurn needs the assign phase, got ${start.phase}`)
+/** Score penalty for spending a once-per-floor power (saving it has value). */
+export const POWER_COST = { brace: 120, flip: 80 } as const
+
+interface Plan {
+  readonly actions: Action[]
+  readonly score: number
+}
+
+/** Best plan from an assign-phase state; `origin` is the turn's starting state. */
+function planFrom(
+  c: Campaign,
+  from: GameState,
+  origin: GameState,
+  prefix: Action[],
+  stuckTurns: number,
+): Plan | null {
   const cache: Cache = new Map()
-  let best: { actions: Action[]; score: number } | null = null
+  let best: Plan | null = null
   const consider = (actions: Action[], s: GameState) => {
-    const score = evaluate(s, start, cache, stuckTurns)
-    if (best === null || score > best.score) best = { actions, score }
+    let plan: Plan = { actions, score: evaluate(s, origin, cache, stuckTurns) }
+    if (s.heroClass === 'warden' && !s.powerUsedThisFloor && s.phase === 'hero') {
+      const brace: Action = { type: 'USE_POWER', power: 'brace' }
+      const braced = step(c, s, brace)
+      if (braced.ok) {
+        const score = evaluate(braced.state, origin, cache, stuckTurns) - POWER_COST.brace
+        if (score > plan.score) plan = { actions: [...actions, brace], score }
+      }
+    }
+    if (best === null || plan.score > best.score) best = plan
   }
   const tryMove = (s: GameState, to: Pos | null, actions: Action[]) => {
     if (to === null) return { state: s, actions }
@@ -131,21 +168,22 @@ export function planTurn(c: Campaign, start: GameState, stuckTurns = 0): Action[
   }
 
   for (const assign of ASSIGNMENTS) {
-    const assigned = step(c, start, assign)
+    const assigned = step(c, from, assign)
     if (!assigned.ok) continue
     const s1 = assigned.state
+    const head = [...prefix, assign]
     const tiles: (Pos | null)[] = [null, ...heroMoveOptions(s1).map((o) => o.pos)]
 
     // Move first, then attack.
     for (const to of tiles) {
-      const moved = tryMove(s1, to, [assign])
+      const moved = tryMove(s1, to, head)
       if (!moved) continue
       const actions = [...moved.actions]
       consider(actions, greedyAttacks(c, moved.state, actions))
     }
 
     // Attack first, then move.
-    const attackActions: Action[] = [assign]
+    const attackActions: Action[] = [...head]
     const s2 = greedyAttacks(c, s1, attackActions)
     if (s2 === s1 || s2.phase !== 'hero') {
       if (s2.phase !== 'hero') consider(attackActions, s2)
@@ -156,8 +194,32 @@ export function planTurn(c: Campaign, start: GameState, stuckTurns = 0): Action[
       if (moved) consider(moved.actions, moved.state)
     }
   }
+  return best
+}
 
-  const chosen = (best as { actions: Action[] } | null)?.actions ?? [ASSIGNMENTS[0]!]
+/**
+ * Full action sequence for the turn, starting in the assign phase.
+ * `stuckTurns` = consecutive turns in which no monster lost Health (raises aggression).
+ */
+export function planTurn(c: Campaign, start: GameState, stuckTurns = 0): Action[] {
+  if (start.phase !== 'assign')
+    throw new Error(`planTurn needs the assign phase, got ${start.phase}`)
+  let best = planFrom(c, start, start, [], stuckTurns)
+
+  // Tinker: try each flip; keep it only if it beats the unflipped plan by more than its cost.
+  if (start.heroClass === 'tinker' && !start.powerUsedThisFloor)
+    for (const die of [0, 1, 2] as const) {
+      const flip: Action = { type: 'USE_POWER', power: 'flip', die }
+      const flipped = step(c, start, flip)
+      if (!flipped.ok) continue
+      const plan = planFrom(c, flipped.state, start, [flip], stuckTurns)
+      // Health paid is valued like damage taken, on top of the cost of spending the power.
+      const cost = POWER_COST.flip - WEIGHTS.damage * c.classRules.flipHealthCost
+      if (plan && (best === null || plan.score - cost > best.score))
+        best = { actions: plan.actions, score: plan.score - cost }
+    }
+
+  const chosen = best?.actions ?? [ASSIGNMENTS[0]!]
   return [...chosen, { type: 'END_TURN' }]
 }
 

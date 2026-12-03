@@ -1,24 +1,64 @@
 import { useState } from 'react'
 import { LANTERNFALL } from './content/campaign'
+import { CLASS_IDS, type ClassId } from './engine'
 import { PixelImg } from './ui/art/Pixel'
 import { HERO, wordSprite } from './ui/art/sprites'
+import { ClassSelect } from './ui/ClassSelect'
 import { GameScreen } from './ui/GameScreen'
 import { randomSeed } from './ui/seed'
 
-/** `?seed=123` starts a reproducible run directly (sharing, debugging, e2e tests). */
-function seedFromUrl(): number | null {
-  const raw = new URLSearchParams(window.location.search).get('seed')
+interface Run {
+  readonly seed: number
+  readonly heroClass: ClassId | null
+}
+
+/**
+ * `?seed=123` starts a reproducible run directly (sharing, debugging, e2e tests);
+ * `&class=warden` picks the class (default: none).
+ */
+function runFromUrl(): Run | null {
+  const params = new URLSearchParams(window.location.search)
+  const raw = params.get('seed')
   if (raw === null || !/^\d+$/.test(raw)) return null
-  return Number(raw) >>> 0
+  const cls = params.get('class')
+  const heroClass = CLASS_IDS.find((c) => c === cls) ?? null
+  return { seed: Number(raw) >>> 0, heroClass }
 }
 
 const LOGO = wordSprite('LANTERNFALL')
 
-export default function App() {
-  const [seed, setSeed] = useState<number | null>(seedFromUrl)
+type Screen =
+  | { readonly kind: 'title' }
+  | { readonly kind: 'select' }
+  | { readonly kind: 'game'; readonly run: Run }
 
-  if (seed !== null)
-    return <GameScreen key={seed} campaign={LANTERNFALL} seed={seed} onExit={() => setSeed(null)} />
+export default function App() {
+  const [screen, setScreen] = useState<Screen>(() => {
+    const run = runFromUrl()
+    return run ? { kind: 'game', run } : { kind: 'title' }
+  })
+
+  if (screen.kind === 'game')
+    return (
+      <GameScreen
+        key={`${screen.run.seed}-${screen.run.heroClass ?? 'none'}`}
+        campaign={LANTERNFALL}
+        seed={screen.run.seed}
+        heroClass={screen.run.heroClass}
+        onExit={() => setScreen({ kind: 'title' })}
+      />
+    )
+
+  if (screen.kind === 'select')
+    return (
+      <ClassSelect
+        rules={LANTERNFALL.classRules}
+        onChoose={(heroClass) =>
+          setScreen({ kind: 'game', run: { seed: randomSeed(), heroClass } })
+        }
+        onBack={() => setScreen({ kind: 'title' })}
+      />
+    )
 
   return (
     <main className="title-screen">
@@ -26,7 +66,7 @@ export default function App() {
       <PixelImg sprite={LOGO} scale={6} className="title-logo" />
       <PixelImg sprite={HERO} scale={8} className="title-hero" />
       <p>Carry the last lantern down through twelve floors of the collapsed mine.</p>
-      <button type="button" className="title-start" onClick={() => setSeed(randomSeed())}>
+      <button type="button" className="title-start" onClick={() => setScreen({ kind: 'select' })}>
         Begin the descent
       </button>
     </main>

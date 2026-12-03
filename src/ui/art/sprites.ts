@@ -389,3 +389,23 @@ export const FLAME: Sprite = [
 ]
 
 export const FLAME_OUT: Sprite = FLAME.map((row) => row.replace(/[yLY]/g, 'x'))
+
+// ---- Class colours -----------------------------------------------------------------------
+
+/** Replace palette characters (e.g. the hero's cloak) to make variants. */
+export function recolor(sprite: Sprite, map: Readonly<Record<string, string>>): Sprite {
+  return sprite.map((row) => [...row].map((ch) => map[ch] ?? ch).join(''))
+}
+
+/** Cloak colours per class: shadow `t` and highlight `T` of the hero sprite. */
+const CLOAKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  warden: { t: 'i', T: 'I' },
+  tinker: { t: 'q', T: 'Q' },
+  skirmisher: { t: 'r', T: 'R' },
+  emberwitch: { t: 'p', T: 'P' },
+}
+
+export function heroSprite(heroClass: string | null): Sprite {
+  const map = heroClass === null ? undefined : CLOAKS[heroClass]
+  return map ? recolor(HERO, map) : HERO
+}

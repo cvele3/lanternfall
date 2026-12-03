@@ -1,4 +1,11 @@
-import { createGame, step, type Action, type Campaign, type GameState } from '../engine'
+import {
+  createGame,
+  step,
+  type Action,
+  type Campaign,
+  type ClassId,
+  type GameState,
+} from '../engine'
 import { chooseReward, planTurn } from './bot'
 
 export interface RunResult {
@@ -25,8 +32,8 @@ function apply(c: Campaign, s: GameState, a: Action): GameState {
 }
 
 /** Play one full run with the heuristic bot. Throws if the bot ever acts illegally. */
-export function playRun(c: Campaign, seed: number): RunResult {
-  let s = createGame(c, seed).state
+export function playRun(c: Campaign, seed: number, heroClass: ClassId | null = null): RunResult {
+  let s = createGame(c, seed, {}, heroClass).state
   const turnsPerFloor = c.floors.map(() => 0)
   const damagePerFloor = c.floors.map(() => 0)
   const rewards: string[] = []
@@ -127,10 +134,14 @@ export function summarize(c: Campaign, results: readonly RunResult[]): BatchRepo
   }
 }
 
-export function simulate(c: Campaign, seeds: readonly number[]): BatchReport {
+export function simulate(
+  c: Campaign,
+  seeds: readonly number[],
+  heroClass: ClassId | null = null,
+): BatchReport {
   return summarize(
     c,
-    seeds.map((seed) => playRun(c, seed)),
+    seeds.map((seed) => playRun(c, seed, heroClass)),
   )
 }
 

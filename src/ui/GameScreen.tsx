@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Campaign } from '../engine'
+import type { Campaign, ClassId } from '../engine'
 import { PixelImg } from './art/Pixel'
 import { wordSprite } from './art/sprites'
 import { Board } from './Board'
@@ -14,11 +14,12 @@ const LOGO = wordSprite('LANTERNFALL')
 interface GameScreenProps {
   readonly campaign: Campaign
   readonly seed: number
+  readonly heroClass: ClassId | null
   readonly onExit: () => void
 }
 
-export function GameScreen({ campaign, seed, onExit }: GameScreenProps) {
-  const { view, act, newRun, busy } = useGame(campaign, seed)
+export function GameScreen({ campaign, seed, heroClass, onExit }: GameScreenProps) {
+  const { view, act, newRun, busy } = useGame(campaign, seed, heroClass)
   const { state } = view
   const [selected, setSelected] = useState<number | null>(null)
   const selectedTarget =
@@ -61,11 +62,22 @@ export function GameScreen({ campaign, seed, onExit }: GameScreenProps) {
               base={state.hero.base}
               disabled={busy}
               onConfirm={(a) => act({ type: 'ASSIGN', ...a })}
+              {...(state.heroClass === 'tinker' && {
+                flip: {
+                  available:
+                    !state.powerUsedThisFloor && state.hero.hp > campaign.classRules.flipHealthCost,
+                  healthCost: campaign.classRules.flipHealthCost,
+                  onFlip: (die) => act({ type: 'USE_POWER', power: 'flip', die }),
+                },
+              })}
             />
           )}
           {state.phase === 'hero' && (
             <TurnPanel
               state={state}
+              campaign={campaign}
+              onBrace={() => act({ type: 'USE_POWER', power: 'brace' })}
+              onEmber={(target) => act({ type: 'USE_POWER', power: 'ember', target })}
               selectedTarget={selectedTarget}
               disabled={busy}
               onHit={(target, hits) => act({ type: 'ATTACK', target, hits })}

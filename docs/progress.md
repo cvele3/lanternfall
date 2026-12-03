@@ -85,3 +85,17 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - UI: stepped pixel borders on panels/buttons, pixel title screen. Fonts: Pixelify Sans (headings) + VT323 (body/numbers), Latin subsets only, OFL-1.1, credited in docs/CREDITS.md.
 - Found while reviewing screenshots: Pixelify Sans digits are ambiguous at UI sizes ("5"≈"S", "2"≈"8": the stats panel read "Range 8" for Range 2) and "Confirm" rendered oddly (ligature) → body/number/button font switched to VT323. Selected dice were indistinguishable → dim unselected, framed selected.
 - Evidence: sprite sheet and in-game screenshots reviewed at 1200px and 390px; `npm run verify` → exit 0 (11 files, 129 tests incl. 15 sprite checks: 16×16, palette-only, every campaign monster has art); `npm run e2e` → 5 passed.
+
+## 2026-12-03 — Session 1 (cont.): M6 classes
+- SPEC v0.4 (before code): Skirmisher redesigned to "first kill each turn: +Speed" (the diagonal-discount version needed turn-state-dependent path costs); Emberwitch to "once per floor: 1 damage ignoring Defense" (was a hidden pending hit discount). New USE_POWER action.
+- Tests first: classes.test.ts (17 cases) failed 15/17 before implementation. Engine: class state (heroClass, powerUsedThisFloor, braceReduction, skirmishedThisTurn), applyDamage helper shared by attacks and Ember, Brace applied inside resolveMonsterPhase so the preview matches. Random-play and illegal-input fuzzing now cover every class and garbage USE_POWER actions.
+- Bot: Ember on kills, Brace when it beats a 120-point power cost, Tinker tries each Flip (cost 80 + Health valued like damage).
+- Balance (SPEC v0.5): first pass A/200 — none 43.0, Warden 80.0, Tinker 83.0, Skirmisher 57.5, Emberwitch 57.5. Brace 2→1, Skirmish 3→4: Warden 63.5. Tinker still 83 → Flip now costs 1 Health (new knob `flipHealthCost`, new error `insufficient-health`); first measured 37% because the bot under-valued Health, then 57.5% with Health valued like damage.
+- Evidence:
+  - Held-out `classes.sh 400 E` (parallel, identical seeds): none 38.5%, Warden 56.8%, Tinker 54.5%, Skirmisher 53.0%, Emberwitch 58.5% → spread 5.5 pp ≤ 10, all beat no class. Target met.
+  - Mutation check: Skirmisher bonus on every kill → 1 fail; Brace below zero → 2 fail; free Flip → 1 fail.
+  - `npm run verify` → exit 0 (147 tests). `npm run e2e` → 9 passed incl. class select, Tinker flip, Warden brace, Emberwitch ember.
+  - Screenshots reviewed: class select, Warden turn panel, Tinker flip row. Fixed: class title font ("C" read as "O"), flip label wrap.
+- UI: title → class select (class-coloured hero sprites, rules text generated from campaign numbers) → game. `?seed=N&class=warden` deep link. Lint gotcha: an engine function named `usePower` was flagged as a React hook → renamed `applyPower`.
+- Status: M6-01 VERIFIED.
+- Next: M7 (autosave, undo, threat preview) or owner playtest.

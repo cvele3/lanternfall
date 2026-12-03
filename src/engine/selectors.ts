@@ -88,19 +88,35 @@ const PERMUTATIONS: readonly (readonly [DieIndex, DieIndex, DieIndex])[] = [
 /** Every action `step` accepts in this state (used by the bot, tests and UI hints). */
 export function legalActions(campaign: Campaign, state: GameState): Action[] {
   switch (state.phase) {
-    case 'assign':
-      return PERMUTATIONS.map(([speed, attack, defense]) => ({
+    case 'assign': {
+      const actions: Action[] = PERMUTATIONS.map(([speed, attack, defense]) => ({
         type: 'ASSIGN',
         speed,
         attack,
         defense,
       }))
+      if (
+        state.heroClass === 'tinker' &&
+        !state.powerUsedThisFloor &&
+        state.hero.hp > campaign.classRules.flipHealthCost
+      )
+        for (const die of [0, 1, 2] as const)
+          actions.push({ type: 'USE_POWER', power: 'flip', die })
+      return actions
+    }
     case 'hero': {
       const actions: Action[] = [{ type: 'END_TURN' }]
       for (const r of heroMoveOptions(state)) actions.push({ type: 'MOVE', to: r.pos })
       for (const o of attackOptions(state))
         for (let hits = 1; hits <= o.maxHits; hits++)
           actions.push({ type: 'ATTACK', target: o.target.id, hits })
+      if (!state.powerUsedThisFloor) {
+        if (state.heroClass === 'warden') actions.push({ type: 'USE_POWER', power: 'brace' })
+        if (state.heroClass === 'emberwitch')
+          for (const o of attackOptions(state))
+            if (o.inRange && o.hasSight)
+              actions.push({ type: 'USE_POWER', power: 'ember', target: o.target.id })
+      }
       return actions
     }
     case 'reward': {

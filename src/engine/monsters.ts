@@ -20,7 +20,10 @@ export interface MonsterPhaseResult {
   readonly attackers: readonly number[]
   readonly totalAttack: number
   readonly defense: number
+  /** Damage after the Warden's Brace. */
   readonly damage: number
+  /** Damage removed by Brace (≤ the raw damage). */
+  readonly reduced: number
 }
 
 const isWall = (g: Grid, p: Pos) => tileAt(g, p) === 'wall'
@@ -155,12 +158,7 @@ export function resolveMonsterPhase(state: GameState): MonsterPhaseResult {
     .reduce((sum, m) => sum + m.attack, 0)
   const defense = state.totals?.defense ?? state.hero.base.defense
   if (defense < 1) throw new Error(`Hero Defense must be ≥ 1, got ${defense}`)
-  return {
-    monsters,
-    moves,
-    attackers,
-    totalAttack,
-    defense,
-    damage: Math.floor(totalAttack / defense),
-  }
+  const raw = Math.floor(totalAttack / defense)
+  const reduced = Math.min(raw, state.braceReduction)
+  return { monsters, moves, attackers, totalAttack, defense, damage: raw - reduced, reduced }
 }

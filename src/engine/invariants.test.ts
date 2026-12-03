@@ -4,7 +4,7 @@ import { samePos, tileAt } from './grid'
 import { rollDie } from './rng'
 import { createGame, step } from './rules'
 import { legalActions, predictMonsterPhase } from './selectors'
-import type { Action, GameState } from './state'
+import { CLASS_IDS, type Action, type ClassId, type GameState } from './state'
 import { testCampaign } from './testing'
 
 function checkInvariants(s: GameState): void {
@@ -31,6 +31,10 @@ function checkInvariants(s: GameState): void {
   if (s.phase === 'reward' || s.phase === 'won' || s.phase === 'lost') expect(s.dice).toBeNull()
 }
 
+const CLASSES = [null, ...CLASS_IDS] as const
+/** Every class (and none) gets exercised across seeds. */
+const classFor = (seed: number): ClassId | null => CLASSES[seed % CLASSES.length]!
+
 /** Play random legal actions; `choiceSeed` drives choices independently of the game RNG. */
 function randomPlay(
   seed: number,
@@ -38,7 +42,7 @@ function randomPlay(
   maxActions: number,
   onState?: (s: GameState) => void,
 ) {
-  let { state } = createGame(testCampaign, seed)
+  let { state } = createGame(testCampaign, seed, {}, classFor(seed))
   let choice = choiceSeed
   const actions: Action[] = []
   for (let i = 0; i < maxActions && state.phase !== 'won' && state.phase !== 'lost'; i++) {
@@ -91,7 +95,7 @@ describe('random legal play', () => {
 describe('determinism (R-23, D-11)', () => {
   it('the same seed and actions replay to an identical state', () => {
     const a = randomPlay(2026, 5, 200)
-    let { state } = createGame(testCampaign, 2026)
+    let { state } = createGame(testCampaign, 2026, {}, classFor(2026))
     for (const action of a.actions) {
       const r = step(testCampaign, state, action)
       if (!r.ok) throw new Error(r.error.message)
@@ -102,7 +106,7 @@ describe('determinism (R-23, D-11)', () => {
 
   it('a JSON round-trip mid-run continues identically', () => {
     const full = randomPlay(77, 9, 120)
-    let { state } = createGame(testCampaign, 77)
+    let { state } = createGame(testCampaign, 77, {}, classFor(77))
     full.actions.forEach((action, i) => {
       if (i === 60) state = JSON.parse(JSON.stringify(state)) as GameState
       const r = step(testCampaign, state, action)
@@ -132,6 +136,12 @@ describe('robustness against illegal input', () => {
     }),
     fc.constant({ type: 'END_TURN' as const }),
     fc.record({
+      type: fc.constant('USE_POWER' as const),
+      power: fc.oneof(fc.constantFrom('brace', 'flip', 'ember'), fc.string()),
+      die: fc.integer({ min: -1, max: 4 }),
+      target: fc.integer({ min: -1, max: 5 }),
+    }),
+    fc.record({
       type: fc.constant('CHOOSE_REWARD' as const),
       reward: fc.oneof(
         fc.constant({ kind: 'heal' }),
@@ -143,7 +153,7 @@ describe('robustness against illegal input', () => {
   it('step never throws, and rejected actions leave the state untouched', () => {
     fc.assert(
       fc.property(fc.nat(), fc.array(arbAction, { maxLength: 40 }), (seed, actions) => {
-        let { state } = createGame(testCampaign, seed)
+        let { state } = createGame(testCampaign, seed, {}, classFor(seed))
         for (const raw of actions) {
           const before = JSON.stringify(state)
           const r = step(testCampaign, state, raw as unknown as Action)

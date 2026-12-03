@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useReducer, useSyncExternalStore } from 'react'
-import { createGame, step, type Action, type Campaign, type GameState } from '../engine'
+import {
+  createGame,
+  step,
+  type Action,
+  type Campaign,
+  type ClassId,
+  type GameState,
+} from '../engine'
 import { buildFrames, type Frame } from './frames'
 import { describeEvents } from './log'
 
@@ -21,7 +28,7 @@ export interface GameView {
 type Msg =
   | { readonly type: 'act'; readonly action: Action; readonly animate: boolean }
   | { readonly type: 'frameDone' }
-  | { readonly type: 'new'; readonly seed: number }
+  | { readonly type: 'new'; readonly seed: number; readonly heroClass: ClassId | null }
 
 const MAX_LOG = 200
 
@@ -30,8 +37,8 @@ function appendLog(log: readonly LogLine[], texts: readonly string[]): LogLine[]
   return [...log, ...texts.map((text) => ({ id: ++id, text }))].slice(-MAX_LOG)
 }
 
-function init(campaign: Campaign, seed: number): GameView {
-  const { state, events } = createGame(campaign, seed)
+function init(campaign: Campaign, seed: number, heroClass: ClassId | null): GameView {
+  const { state, events } = createGame(campaign, seed, {}, heroClass)
   const empty = { ...state, monsters: [] }
   return {
     state,
@@ -45,7 +52,7 @@ function makeReducer(campaign: Campaign) {
   return (view: GameView, msg: Msg): GameView => {
     switch (msg.type) {
       case 'new':
-        return init(campaign, msg.seed)
+        return init(campaign, msg.seed, msg.heroClass)
       case 'frameDone':
         return { ...view, frames: view.frames.slice(1) }
       case 'act': {
@@ -77,8 +84,10 @@ export function usePrefersReducedMotion(): boolean {
   )
 }
 
-export function useGame(campaign: Campaign, seed: number) {
-  const [view, dispatch] = useReducer(makeReducer(campaign), seed, (s) => init(campaign, s))
+export function useGame(campaign: Campaign, seed: number, heroClass: ClassId | null) {
+  const [view, dispatch] = useReducer(makeReducer(campaign), seed, (s) =>
+    init(campaign, s, heroClass),
+  )
   const reducedMotion = usePrefersReducedMotion()
 
   useEffect(() => {
@@ -91,6 +100,9 @@ export function useGame(campaign: Campaign, seed: number) {
     (action: Action) => dispatch({ type: 'act', action, animate: !reducedMotion }),
     [reducedMotion],
   )
-  const newRun = useCallback((s: number) => dispatch({ type: 'new', seed: s }), [])
+  const newRun = useCallback(
+    (s: number) => dispatch({ type: 'new', seed: s, heroClass: view.state.heroClass }),
+    [view.state.heroClass],
+  )
   return { view, act, newRun, busy: view.frames.length > 0 }
 }

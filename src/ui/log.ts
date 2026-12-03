@@ -41,8 +41,20 @@ export function describeEvents(
         const who = e.attackers.map(name).join(', ')
         const sum =
           attacks.length > 1 ? `${attacks.join(' + ')} = ${e.totalAttack}` : `${e.totalAttack}`
-        return `${who} ${e.attackers.length > 1 ? 'attack' : 'attacks'}: ${sum} Attack ÷ ${e.defense} Defense → ${e.damage} damage. Health ${e.hpLeft}.`
+        const math =
+          e.reduced > 0
+            ? `${e.damage + e.reduced} − ${e.reduced} braced = ${e.damage} damage`
+            : `${e.damage} damage`
+        return `${who} ${e.attackers.length > 1 ? 'attack' : 'attacks'}: ${sum} Attack ÷ ${e.defense} Defense → ${math}. Health ${e.hpLeft}.`
       }
+      case 'braced':
+        return `You brace behind your shield: −${e.amount} damage this turn.`
+      case 'flipped':
+        return `You flip a ${e.from} into a ${e.to}${e.healthCost > 0 ? ` (−${e.healthCost} Health)` : ''}.`
+      case 'ember':
+        return `Ember sears ${name(e.id)} for ${e.damage}.${e.hpLeft > 0 ? ` ${e.hpLeft} Health left.` : ''}`
+      case 'skirmish':
+        return `Hit and run: +${e.speed} Speed.`
       case 'floorCleared':
         return `Floor ${e.floor + 1} cleared!`
       case 'rewardChosen':

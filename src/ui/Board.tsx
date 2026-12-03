@@ -10,7 +10,7 @@ import {
 import { spriteUrl } from './art/render'
 import {
   floorTile,
-  HERO,
+  heroSprite,
   MONSTERS,
   numberSprite,
   STAIRS,
@@ -274,7 +274,7 @@ export function Board({
         aria-label={`You, ${state.hero.hp} of ${state.hero.maxHp} Health, ${place(heroPos)}`}
         role="img"
       >
-        <SpriteImage sprite={HERO} x={0} y={0} />
+        <SpriteImage sprite={heroSprite(state.heroClass)} x={0} y={0} />
         <HpBadge hp={state.hero.hp} />
       </g>
 
