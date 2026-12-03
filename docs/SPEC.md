@@ -100,7 +100,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 
 ### 4.3 Line of sight
 - D-02 A shooter at tile S sees tile T iff at least one of the 16 segments joining a corner of S to a corner of T is not blocked by any blocking tile.
-- Blocking tiles: walls, and any occupied tile other than S and T (monsters block shots, for both sides).
+- Blocking tiles: walls, and any occupied tile other than S and T (monsters block shots, for both sides). Tiles outside the board do not block.
 - D-03 (revised v0.2) A segment is blocked by a tile iff the segment and the tile's **closed** square overlap in more than a single point — i.e. it passes through the interior **or runs along an edge**. Touching only at a corner point does not block. Zero-length segments (shared corner) never block.
   - Consequence 1: a single wall directly between two tiles in a straight row blocks sight (every corner-to-corner segment overlaps the wall's square).
   - Consequence 2: diagonally adjacent tiles always see each other, even between two diagonally touching walls (consistent with D-04).
@@ -115,7 +115,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 - Pathfinding: Dijkstra over the 8-neighbour graph with costs 2/3. Among equal-cost predecessors of a tile, prefer the one entered by an orthogonal step, then the predecessor earliest in reading order. With `diagonalSqueeze: false`, a diagonal step is forbidden when both orthogonally adjacent tiles it cuts past are walls.
 
 ### 4.5 Monster phase (deliberately different from the reference; see 4.6)
-1. Order: living monsters sorted by `dist` to hero ascending; ties by reading order of their tile. Each monster acts fully before the next, against the updated board.
+1. Order: living monsters sorted by `dist` to hero ascending; ties by reading order of their tile. The order is fixed at the start of the monster phase (positions before anyone moves). Each monster then acts fully before the next, against the updated board. A monster's own previous tile never blocks its own shot.
 2. Let *shot tiles* = free tiles (or the monster's own tile) from which `dist ≤ monster.Range` and line of sight to the hero exist (current positions as blockers).
 3. **Tier 1** — if any shot tile is reachable this turn (path cost ≤ monster Speed): pick the one with the **largest** `dist` to the hero; ties → lowest path cost; ties → reading order. Move there.
 4. **Tier 2** — else, if any shot tile is reachable at all: pick the one with the lowest path cost (ties: larger `dist`, then reading order) and advance along that path as far as Speed allows, ending on the furthest free tile of the path.
@@ -173,20 +173,21 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 
 ### 5.2 Engine contract
 ```ts
-type Phase = 'roll' | 'assign' | 'hero' | 'reward' | 'won' | 'lost';
+type Phase = 'assign' | 'hero' | 'reward' | 'won' | 'lost';
 type Action =
-  | { type: 'ROLL' }
   | { type: 'ASSIGN'; speed: 0|1|2; attack: 0|1|2; defense: 0|1|2 } // die indices, a permutation
   | { type: 'MOVE'; to: Pos }
   | { type: 'ATTACK'; target: MonsterId; hits: number }
-  | { type: 'USE_POWER'; payload?: unknown }
   | { type: 'END_TURN' }
-  | { type: 'CHOOSE_REWARD'; reward: 'heal' | { stat: 'speed'|'attack'|'defense'|'range' } };
+  | { type: 'CHOOSE_REWARD'; reward: { kind: 'heal' } | { kind: 'upgrade'; stat: StatName } };
+  // USE_POWER added with classes (M6)
 
-function step(state: GameState, action: Action):
+function step(campaign: Campaign, state: GameState, action: Action):
   | { ok: true; state: GameState; events: GameEvent[] }
   | { ok: false; error: RuleError };            // never throws on illegal input
 ```
+- v0.2: dice are rolled automatically when a turn starts (event `rolled`); there is no ROLL action. The UI animates the roll from the event.
+- `Campaign` (hero stats, stat cap, monster types, floors) is static content passed to `step`; monster instances copy their type's stats at spawn.
 - `GameState` is plain JSON (serializable, versioned with `schemaVersion`).
 - `GameEvent` (Rolled, Moved, Hit, Killed, MonsterMoved{path}, MonsterAttack{attackers, damage}, FloorCleared, …) drives animation and the log.
 - Queries (pure): `reachable(state)`, `pathTo(state, pos)`, `inRange`, `hasLOS`, `validTargets`, `predictMonsterPhase(state)`.

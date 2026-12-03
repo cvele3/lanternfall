@@ -33,3 +33,17 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - RNG regression lock recorded (seed 1 → 2,4,6,6,4,3,1,5); change only with a save-schema version bump.
 - Status: M1-01..M1-04 VERIFIED. M0-03 still PARTIAL (no GitHub remote yet).
 - Next: M2 engine rules (turn loop, attacks, monster AI tiers, damage, floor clear, rewards), tests first from SPEC §3–4.
+
+## 2026-12-03 — Session 1 (cont.): M2 engine rules
+- Owner approved continuing to M2. Commit 70c192a = M1.
+- SPEC §4.5 / §5.2 clarified before coding: dice roll automatically at turn start (no ROLL action); monster activation order fixed at phase start; a monster's old tile never blocks its own shot; off-board tiles never block sight; added `invalid-action` error.
+- Tests first: rules.test.ts (setup, assign, move, attack, floor clear, rewards, end turn, death), monsters.test.ts (damage table, AI tiers 1–3, tie-break, ordering, pass-through, hero blocks), invariants.test.ts (random legal play, determinism, JSON resume, illegal-input fuzz, preview == actual).
+- Implemented src/engine/{state,monsters,selectors,rules,index,testing}.ts.
+- One test was wrong, not the engine: it expected leftover Attack after the floor-clearing kill, contradicting D-08. Rewritten with a second monster so the floor stays open.
+- Evidence:
+  - `npx vitest run` → 7 files, 97 tests passed.
+  - Mutation check (6 deliberate bugs, each restored): tier-1 nearest instead of farthest → 3 fail; damage rounds up → 6 fail; farthest monster first → 1 fail; monsters walk through hero → 1 fail; last floor never wins → 3 fail; stat cap off by one → 1 fail. All caught.
+  - `npm run verify` → exit 0.
+- Engine-side R-20 check: predictMonsterPhase equals the actual END_TURN result in every random-play end turn (UI preview is M7-03).
+- Status: M2-01..M2-06 VERIFIED.
+- Next: M3 bot + simulator (needs a first draft of real content to be meaningful; uses test campaign until M5).
