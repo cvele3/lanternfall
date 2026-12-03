@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, type KeyboardEvent } from 'react'
 import {
   attackOptions,
   heroMoveOptions,
@@ -19,6 +19,7 @@ import {
   type Sprite,
 } from './art/sprites'
 import type { Frame } from './frames'
+import { moves as ghostMoves, type ThreatPreview } from './preview'
 import styles from './game.module.css'
 
 const T = 64 // tile size in SVG units (16 sprite pixels × 4)
@@ -33,6 +34,13 @@ interface BoardProps {
   readonly frame: Frame | null
   readonly interactive: boolean
   readonly selectedTarget: number | null
+  /** Threat preview for the hero's current tile (null when off or not the hero's turn). */
+  readonly preview: ThreatPreview | null
+  /** Threat preview for the hovered reachable tile, if any (R-20). */
+  readonly hoverPreview: ThreatPreview | null
+  /** The tile under the pointer or keyboard focus (owned by the parent). */
+  readonly hovered: Pos | null
+  readonly onHover: (p: Pos | null) => void
   readonly onMove: (to: Pos) => void
   readonly onSelectTarget: (id: number) => void
 }
@@ -93,10 +101,13 @@ export function Board({
   frame,
   interactive,
   selectedTarget,
+  preview,
+  hoverPreview,
+  hovered,
+  onHover,
   onMove,
   onSelectTarget,
 }: BoardProps) {
-  const [hovered, setHovered] = useState<Pos | null>(null)
   const { grid } = state
 
   const moves = useMemo(
@@ -111,7 +122,9 @@ export function Board({
 
   const heroPos = frame?.hero ?? state.hero.pos
   const monsterPos = (id: number, fallback: Pos) => frame?.monsters[id] ?? fallback
-  const preview = hovered && moves.has(key(hovered)) ? (tree?.pathTo(hovered) ?? null) : null
+  const hoveredMove = hovered !== null && moves.has(key(hovered)) ? hovered : null
+  const path = hoveredMove ? (tree?.pathTo(hoveredMove) ?? null) : null
+  const threat = (hoveredMove ? hoverPreview : null) ?? preview
   const target = selectedTarget === null ? undefined : attacks.get(selectedTarget)
   const light = center(heroPos)
 
@@ -152,10 +165,10 @@ export function Board({
           aria-label={`Move to ${place(p)}, costs ${cost} Speed`}
           onClick={() => onMove(p)}
           onKeyDown={(e) => activate(e, () => onMove(p))}
-          onPointerEnter={() => setHovered(p)}
-          onPointerLeave={() => setHovered(null)}
-          onFocus={() => setHovered(p)}
-          onBlur={() => setHovered(null)}
+          onPointerEnter={() => onHover(p)}
+          onPointerLeave={() => onHover(null)}
+          onFocus={() => onHover(p)}
+          onBlur={() => onHover(null)}
         />
         {isHovered && (
           <g pointerEvents="none">
@@ -213,17 +226,62 @@ export function Board({
       />
       <g>{moveTargets}</g>
 
-      {preview && (
+      {path && (
         <g className={styles.pathPreview} pointerEvents="none">
-          {preview.map((p, i) => (
+          {path.map((p, i) => (
             <rect
               key={i}
-              x={center(p).x - (i === preview.length - 1 ? 3 : 2) * PX}
-              y={center(p).y - (i === preview.length - 1 ? 3 : 2) * PX}
-              width={(i === preview.length - 1 ? 6 : 4) * PX}
-              height={(i === preview.length - 1 ? 6 : 4) * PX}
+              x={center(p).x - (i === path.length - 1 ? 3 : 2) * PX}
+              y={center(p).y - (i === path.length - 1 ? 3 : 2) * PX}
+              width={(i === path.length - 1 ? 6 : 4) * PX}
+              height={(i === path.length - 1 ? 6 : 4) * PX}
             />
           ))}
+        </g>
+      )}
+
+      {threat && (
+        <g pointerEvents="none" data-testid="threat-preview" data-damage={threat.damage}>
+          {threat.ghosts.map((g) => {
+            const m = state.monsters.find((x) => x.id === g.id)
+            if (!m) return null
+            const moved = ghostMoves(g)
+            return (
+              <g key={g.id} data-testid={`ghost-${g.id}`} data-attacks={g.attacks}>
+                {moved && (
+                  <>
+                    <line
+                      className={styles.ghostTrail}
+                      x1={center(g.from).x}
+                      y1={center(g.from).y}
+                      x2={center(g.to).x}
+                      y2={center(g.to).y}
+                    />
+                    <g
+                      className={styles.ghost}
+                      transform={`translate(${g.to.x * T}, ${g.to.y * T})`}
+                    >
+                      <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
+                    </g>
+                  </>
+                )}
+                {g.attacks && (
+                  <g transform={`translate(${g.to.x * T}, ${g.to.y * T})`}>
+                    <Brackets className={styles.threatBrackets} />
+                  </g>
+                )}
+              </g>
+            )
+          })}
+          {hoveredMove && (
+            <SpriteImage
+              sprite={numberSprite(threat.damage, threat.damage > 0 ? 'e' : 'n', 'k')}
+              x={hoveredMove.x * T}
+              y={hoveredMove.y * T}
+              w={numberSprite(threat.damage)[0]!.length * PX}
+              h={7 * PX}
+            />
+          )}
         </g>
       )}
 

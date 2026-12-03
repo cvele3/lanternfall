@@ -469,3 +469,59 @@ button:disabled {
   width: auto;
   margin-top: 0;
 }
+
+/* ---- threat preview, undo, settings ---- */
+
+.ghost {
+  opacity: 0.42;
+}
+.ghostTrail {
+  stroke: rgba(255, 90, 90, 0.55);
+  stroke-width: 4;
+  stroke-dasharray: 4 8;
+}
+.threatBrackets rect {
+  fill: #ff5a5a;
+}
+
+.settings {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+.settings + .seed {
+  margin-left: 0 !important;
+}
+.toggle {
+  font-size: 0.95rem;
+  padding: 4px 10px;
+}
+.toggle[aria-pressed='true'] {
+  color: var(--accent-hi);
+}
+.toggle[aria-pressed='false'] {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.undoButton {
+  width: 100%;
+}
+
+.previewLine {
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  background: #2a1512;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 #5e2a22,
+    0 var(--px) 0 0 #5e2a22,
+    calc(-1 * var(--px)) 0 0 0 #5e2a22,
+    var(--px) 0 0 0 #5e2a22;
+}
+.previewLine strong {
+  color: #ff8a7a;
+  font-weight: 400;
+}
+.previewSafe strong {
+  color: #9ee09e;
+}

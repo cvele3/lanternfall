@@ -11,6 +11,7 @@ import { classInfo } from '../content/classes'
 import { PixelImg } from './art/Pixel'
 import { FLAME, FLAME_OUT } from './art/sprites'
 import styles from './game.module.css'
+import type { ThreatPreview } from './preview'
 import type { LogLine } from './useGame'
 
 const LABEL: Record<StatName, string> = {
@@ -80,6 +81,9 @@ interface TurnPanelProps {
   readonly onEndTurn: () => void
   readonly onBrace: () => void
   readonly onEmber: (target: number) => void
+  readonly preview: ThreatPreview | null
+  /** True when the preview is for the hovered tile rather than the hero's tile. */
+  readonly previewIsHover: boolean
 }
 
 export function TurnPanel({
@@ -91,6 +95,8 @@ export function TurnPanel({
   onEndTurn,
   onBrace,
   onEmber,
+  preview,
+  previewIsHover,
 }: TurnPanelProps) {
   const option = attackOptions(state).find((o) => o.target.id === selectedTarget)
   const powerReady = !state.powerUsedThisFloor
@@ -105,6 +111,23 @@ export function TurnPanel({
   return (
     <section className={styles.panel} aria-label="Your turn" data-testid="turn-panel">
       <h2>Your move</h2>
+      {preview && (
+        <p
+          className={`${styles.previewLine} ${preview.damage === 0 ? styles.previewSafe : ''}`}
+          data-testid="preview-line"
+        >
+          {previewIsHover ? 'Move there and end your turn: ' : 'If you end your turn here: '}
+          <strong>{preview.damage} damage</strong>
+          {preview.attackers.length > 0 && (
+            <>
+              {' '}
+              ({preview.totalAttack} Attack ÷ {preview.defense} Defense
+              {preview.reduced > 0 ? `, −${preview.reduced} braced` : ''})
+            </>
+          )}
+          {previewIsHover ? '.' : '. Hover a tile to check it.'}
+        </p>
+      )}
       {option ? (
         <div className={styles.target} data-testid="target-info">
           <p>

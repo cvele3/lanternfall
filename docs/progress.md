@@ -99,3 +99,13 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - UI: title → class select (class-coloured hero sprites, rules text generated from campaign numbers) → game. `?seed=N&class=warden` deep link. Lint gotcha: an engine function named `usePower` was flagged as a React hook → renamed `applyPower`.
 - Status: M6-01 VERIFIED.
 - Next: M7 (autosave, undo, threat preview) or owner playtest.
+
+## 2026-12-03 — Session 1 (cont.): M7 autosave, undo, threat preview, assist settings
+- SPEC v0.6: R-20 adds hover preview; R-21/D-10 undo covers the whole turn (assign, Flip, moves, attacks, powers), cleared at turn end or floor clear; R-22 details deep-link behaviour; new R-27 assist switches (feature M7-04 added).
+- src/persist/save.ts: versioned save (state + log + this turn's undo stack) behind a KeyValueStore interface; structural validation; refuses other save/schema/campaign versions and finished runs; never throws (500-case junk fuzz). Settings with safe defaults. Tests and code written together for this module.
+- src/ui/gameView.ts (pure turn/undo logic) and src/ui/preview.ts (threat preview from resolveMonsterPhase). Preview exactness property test: 80 random situations × up to 6 tiles, predicted damage and monster tiles == actual END_TURN.
+- UI: autosave effect; resume on load; title "Continue"/"New run"/incompatible-save message with Discard; Title button in game; Undo button + Ctrl/Cmd+Z; toggles for Undo and Threat preview (persisted); ghosts, red attacker brackets, hover damage on board; panel line follows the hovered tile.
+- Bugs found: (1) React StrictMode runs state initializers twice in dev; the first stripped ?seed from the URL, so dev deep links would have fallen to the title → URL now read once at module load; verified against `vite` dev server. (2) A reload test compared innerText with textContent (line break between label and value) — test fixed, app was correct.
+- Evidence: `npm run verify` → exit 0 (14 files, 162 tests). `npm run e2e` → 16 passed incl. 7 new: reload resumes identical state and strips ?seed; Continue from title; unreadable save refused + discard; undo through moves and assignment (button and Ctrl/Cmd+Z); undo cleared at turn end, switch persists; preview == damage actually taken over 8 turns; hover preview + switch persists. Screenshot of preview reviewed.
+- Status: M7-01..M7-04 VERIFIED. M0-03 still PARTIAL (no CI run; no GitHub remote yet). M5-02 still PARTIAL (victory screen not e2e-exercised).
+- Next: M8 polish/accessibility/how-to-play, M9 GitHub Pages.

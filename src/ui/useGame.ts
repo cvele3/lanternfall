@@ -1,73 +1,54 @@
-import { useCallback, useEffect, useReducer, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useReducer, useState, useSyncExternalStore } from 'react'
+import type { Action, Campaign, ClassId } from '../engine'
 import {
-  createGame,
-  step,
-  type Action,
-  type Campaign,
-  type ClassId,
-  type GameState,
-} from '../engine'
-import { buildFrames, type Frame } from './frames'
-import { describeEvents } from './log'
+  clearRun,
+  DEFAULT_SETTINGS,
+  loadSettings,
+  saveRun,
+  saveSettings,
+  type KeyValueStore,
+  type SavedRun,
+  type Settings,
+} from '../persist/save'
+import { applyAction, canUndo, initView, resumeView, undoView, type GameView } from './gameView'
+
+export type { LogLine } from './gameView'
 
 export const STEP_MS = 140
 
-export interface LogLine {
-  readonly id: number
-  readonly text: string
-}
-
-export interface GameView {
-  readonly state: GameState
-  readonly log: readonly LogLine[]
-  readonly error: string | null
-  /** Pending animation frames; input is blocked while non-empty. */
-  readonly frames: readonly Frame[]
-}
+export type GameStart =
+  | { readonly kind: 'new'; readonly seed: number; readonly heroClass: ClassId | null }
+  | { readonly kind: 'resume'; readonly run: Pick<SavedRun, 'state' | 'log' | 'history'> }
 
 type Msg =
   | { readonly type: 'act'; readonly action: Action; readonly animate: boolean }
+  | { readonly type: 'undo' }
   | { readonly type: 'frameDone' }
   | { readonly type: 'new'; readonly seed: number; readonly heroClass: ClassId | null }
-
-const MAX_LOG = 200
-
-function appendLog(log: readonly LogLine[], texts: readonly string[]): LogLine[] {
-  let id = log.length > 0 ? log[log.length - 1]!.id : 0
-  return [...log, ...texts.map((text) => ({ id: ++id, text }))].slice(-MAX_LOG)
-}
-
-function init(campaign: Campaign, seed: number, heroClass: ClassId | null): GameView {
-  const { state, events } = createGame(campaign, seed, {}, heroClass)
-  const empty = { ...state, monsters: [] }
-  return {
-    state,
-    log: appendLog([], describeEvents(events, empty, state)),
-    error: null,
-    frames: [],
-  }
-}
 
 function makeReducer(campaign: Campaign) {
   return (view: GameView, msg: Msg): GameView => {
     switch (msg.type) {
       case 'new':
-        return init(campaign, msg.seed, msg.heroClass)
+        return initView(campaign, msg.seed, msg.heroClass)
       case 'frameDone':
         return { ...view, frames: view.frames.slice(1) }
-      case 'act': {
-        if (view.frames.length > 0) return view
-        const r = step(campaign, view.state, msg.action)
-        if (!r.ok) return { ...view, error: r.error.message }
-        return {
-          state: r.state,
-          log: appendLog(view.log, describeEvents(r.events, view.state, r.state)),
-          error: null,
-          frames: msg.animate ? buildFrames(view.state, r.events) : [],
-        }
-      }
+      case 'undo':
+        return undoView(view)
+      case 'act':
+        return applyAction(campaign, view, msg.action, msg.animate)
     }
   }
+}
+
+/** localStorage, or a no-op store where it is unavailable (private mode, tests). */
+export function browserStore(): KeyValueStore {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) return window.localStorage
+  } catch {
+    // fall through
+  }
+  return { getItem: () => null, setItem: () => undefined, removeItem: () => undefined }
 }
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
@@ -84,9 +65,9 @@ export function usePrefersReducedMotion(): boolean {
   )
 }
 
-export function useGame(campaign: Campaign, seed: number, heroClass: ClassId | null) {
-  const [view, dispatch] = useReducer(makeReducer(campaign), seed, (s) =>
-    init(campaign, s, heroClass),
+export function useGame(campaign: Campaign, start: GameStart) {
+  const [view, dispatch] = useReducer(makeReducer(campaign), start, (s) =>
+    s.kind === 'new' ? initView(campaign, s.seed, s.heroClass) : resumeView(s.run),
   )
   const reducedMotion = usePrefersReducedMotion()
 
@@ -96,13 +77,37 @@ export function useGame(campaign: Campaign, seed: number, heroClass: ClassId | n
     return () => window.clearTimeout(t)
   }, [view.frames])
 
+  // R-22: autosave after every committed change; finished runs are removed.
+  useEffect(() => {
+    const store = browserStore()
+    if (view.state.phase === 'won' || view.state.phase === 'lost') clearRun(store)
+    else saveRun(store, { state: view.state, log: view.log, history: view.history })
+  }, [view.state, view.log, view.history])
+
   const act = useCallback(
     (action: Action) => dispatch({ type: 'act', action, animate: !reducedMotion }),
     [reducedMotion],
   )
+  const undo = useCallback(() => dispatch({ type: 'undo' }), [])
   const newRun = useCallback(
-    (s: number) => dispatch({ type: 'new', seed: s, heroClass: view.state.heroClass }),
+    (seed: number) => dispatch({ type: 'new', seed, heroClass: view.state.heroClass }),
     [view.state.heroClass],
   )
-  return { view, act, newRun, busy: view.frames.length > 0 }
+  return { view, act, undo, canUndo: canUndo(view), newRun, busy: view.frames.length > 0 }
+}
+
+/** R-27: assist switches, remembered in localStorage. */
+export function useSettings(): [Settings, (s: Settings) => void] {
+  const [settings, setSettings] = useState<Settings>(() => {
+    try {
+      return loadSettings(browserStore())
+    } catch {
+      return DEFAULT_SETTINGS
+    }
+  })
+  const update = useCallback((s: Settings) => {
+    saveSettings(browserStore(), s)
+    setSettings(s)
+  }, [])
+  return [settings, update]
 }

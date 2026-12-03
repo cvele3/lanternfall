@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.5
+# Lanternfall — Design Spec v0.6
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -75,11 +75,12 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 **Interface aids**
 - R-18 WHILE the hero phase is active THE SYSTEM SHALL highlight tiles reachable with remaining Speed and show the path cost on hover/focus.
 - R-19 WHILE an attack is possible THE SYSTEM SHALL highlight valid targets and show cost per hit and max hits affordable.
-- R-20 WHERE threat preview is enabled THE SYSTEM SHALL show, for the hero's current tile, each monster's predicted end tile and the predicted damage, computed by the same engine code as the real monster phase.
-- R-21 WHILE in the hero phase THE SYSTEM SHALL allow undo of hero actions taken this turn (no hidden information is revealed before end of turn).
+- R-20 WHERE threat preview is enabled THE SYSTEM SHALL show, for the hero's current tile, each monster's predicted end tile, which monsters will attack, and the predicted damage, computed by the same engine code as the real monster phase; WHEN the player hovers or focuses a reachable tile THE SYSTEM SHALL show the predicted damage for ending the turn there.
+- R-21 WHERE undo is enabled THE SYSTEM SHALL allow undoing any action taken this turn (dice assignment, Flip, moves, attacks, Brace, Ember), because no hidden information is revealed before the turn ends; undo history SHALL clear when the turn ends or the floor is cleared.
 
 **Persistence and reproducibility**
-- R-22 WHEN any action is committed THE SYSTEM SHALL autosave the full engine state (including RNG state) to localStorage; reloading SHALL resume the identical state (no reroll by reload).
+- R-22 WHEN any action is committed THE SYSTEM SHALL autosave the full engine state (including RNG state, log and this turn's undo history) to localStorage; reloading SHALL resume the identical state (no reroll by reload). A `?seed=` deep link starts a new run and is then removed from the address bar so a reload resumes it. A finished run (won or lost) is not resumable.
+- R-27 THE SYSTEM SHALL let the player switch undo and threat preview on or off independently (both on by default) and remember the choice.
 - R-23 THE SYSTEM SHALL start a run from a displayed seed and produce identical outcomes for identical seed + action sequences.
 - R-24 IF a save has an unknown schema version THEN THE SYSTEM SHALL refuse it with a message and offer a new run, never crash.
 
@@ -133,7 +134,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 | D-07 | Stats above 6 | Base stats cap at `statCap` (default 9); Health max 6 unless a class says otherwise. |
 | D-08 | Unspent budgets at floor clear | Discarded. |
 | D-09 | Damage rounding | Floor once on the combined sum (never per monster). |
-| D-10 | Undo | Allowed for hero actions within the current hero phase only (R-21). |
+| D-10 | Undo | Allowed for every action of the current turn, cleared when the turn ends or the floor is cleared (R-21, v0.6). |
 | D-11 | Save/resume | Full state incl. RNG autosaved; reload cannot reroll (R-22). |
 
 ### 4.8 Original content (initial values — all tunable via simulator)

@@ -193,7 +193,7 @@
       "title": "Autosave and resume",
       "acceptance": "Reload mid-turn resumes identical state; unknown schema handled",
       "requirements": ["R-22", "R-24"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M7-02",
@@ -201,7 +201,7 @@
       "title": "Undo within hero phase",
       "acceptance": "Undo restores prior state; unavailable after END_TURN",
       "requirements": ["R-21"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M7-03",
@@ -209,7 +209,15 @@
       "title": "Threat preview",
       "acceptance": "Predicted damage equals actual on scenario boards",
       "requirements": ["R-20"],
-      "passes": false
+      "passes": true
+    },
+    {
+      "id": "M7-04",
+      "milestone": "M7",
+      "title": "Assist settings",
+      "acceptance": "Undo and threat preview can each be switched off and on; choice persists across reloads",
+      "requirements": ["R-27"],
+      "passes": true
     },
     {
       "id": "M8-01",
