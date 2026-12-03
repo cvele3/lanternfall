@@ -9,6 +9,5 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'node',
-    passWithNoTests: true, // M0 only: remove once M1 adds engine tests
   },
 })

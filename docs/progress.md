@@ -20,3 +20,16 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Status: M0-01 VERIFIED, M0-02 VERIFIED, M0-03 PARTIAL (e2e passes locally; CI not yet run, no GitHub remote).
 - Blocked: first commit needs git user.name / user.email (not configured).
 - Next: commit M0 → M1 engine geometry (tests first from SPEC §4.2–4.4).
+
+## 2026-12-03 — Session 1 (cont.): M1 engine geometry
+- Git: identity set per-project (GitHub noreply email); global email removed at owner's request. reports/, research_notes/, one-card-dungeon.md git-ignored. Commit 6ab88b9 = M0.
+- SPEC v0.2: D-03 revised. v0.1 let sight lines run along a wall's edge, so a wall between two tiles in a straight row never blocked. Now: blocked if the segment overlaps a blocker's closed square in more than one point (interior or edge); corner touch does not block. Path tie-break made precise (§4.4).
+- Tests written first (all 4 files failed at import before implementation): geometry, los, path, rng.
+- Implemented src/engine/{types,grid,geometry,los,path,rng}.ts.
+- Evidence:
+  - `npx vitest run` → 4 files, 49 tests passed (incl. 5000-case LOS differential vs independent breakpoint oracle; 500-grid Dijkstra differential vs relaxation oracle; path validity; budget monotonicity; RNG chi-square < 20.5 over 60k rolls).
+  - Mutation check (deliberate bugs, then restored): corner-touch blocks → 2 failures; swapped step costs → 9 failures; tie-break removed → 1 failure. All three caught.
+  - `npm run verify` → exit 0.
+- RNG regression lock recorded (seed 1 → 2,4,6,6,4,3,1,5); change only with a save-schema version bump.
+- Status: M1-01..M1-04 VERIFIED. M0-03 still PARTIAL (no GitHub remote yet).
+- Next: M2 engine rules (turn loop, attacks, monster AI tiers, damage, floor clear, rewards), tests first from SPEC §3–4.

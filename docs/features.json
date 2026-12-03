@@ -33,7 +33,7 @@
       "title": "Seeded RNG",
       "acceptance": "Same seed => same sequence; state serializable and resumable mid-sequence",
       "requirements": ["R-23"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M1-02",
@@ -41,7 +41,7 @@
       "title": "Distance and Range (D-01)",
       "acceptance": "Spec offset table passes; property tests (symmetry, bounds)",
       "requirements": ["R-09"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M1-03",
@@ -49,7 +49,7 @@
       "title": "Line of sight (D-02, D-03)",
       "acceptance": "Scenario cases incl. corner/edge grazing; symmetric; differential vs sampling oracle",
       "requirements": ["R-10"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M1-04",
@@ -57,7 +57,7 @@
       "title": "Pathfinding and reachability (D-04)",
       "acceptance": "Dijkstra == brute-force on random grids; hero/monster blocking rules; deterministic tie-break",
       "requirements": ["R-06", "R-07", "R-08"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M2-01",

@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.1
+# Lanternfall — Design Spec v0.2
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -99,9 +99,12 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 - In Range ⇔ `dist ≤ Range`. Spec-derived checks: offsets (1,0)→2, (1,1)→3, (2,0)→4, (2,1)→5, (2,2)→6, (3,0)→6.
 
 ### 4.3 Line of sight
-- D-02 A shooter at tile S sees tile T iff at least one of the 16 segments joining a corner of S to a corner of T does not intersect the **open interior** of any blocking tile.
+- D-02 A shooter at tile S sees tile T iff at least one of the 16 segments joining a corner of S to a corner of T is not blocked by any blocking tile.
 - Blocking tiles: walls, and any occupied tile other than S and T (monsters block shots, for both sides).
-- Touching a blocker only at a corner point, or running exactly along its edge, does **not** block (D-03). Consequence: diagonally adjacent tiles always see each other.
+- D-03 (revised v0.2) A segment is blocked by a tile iff the segment and the tile's **closed** square overlap in more than a single point — i.e. it passes through the interior **or runs along an edge**. Touching only at a corner point does not block. Zero-length segments (shared corner) never block.
+  - Consequence 1: a single wall directly between two tiles in a straight row blocks sight (every corner-to-corner segment overlaps the wall's square).
+  - Consequence 2: diagonally adjacent tiles always see each other, even between two diagonally touching walls (consistent with D-04).
+  - v0.1 said edge-running lines do not block; that let every straight-row shot slide along a wall's edge, so walls never blocked row shots. Found while deriving test cases, before implementation.
 - Implemented with exact integer/rational arithmetic (corners are integer points); no floating point.
 
 ### 4.4 Movement
@@ -109,7 +112,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 - D-04 Diagonal steps past wall corners are allowed, including between two diagonally touching walls (consistent with D-03). Kept behind a config flag `diagonalSqueeze` so the simulator can test the alternative.
 - Hero: cannot enter or pass walls or monsters.
 - Monsters: cannot enter or pass walls or the hero; can pass through other monsters but cannot end on one.
-- Pathfinding: Dijkstra over 8-neighbour graph with costs 2/3; ties between equal-cost paths broken deterministically (prefer orthogonal-first, then reading order of next tile).
+- Pathfinding: Dijkstra over the 8-neighbour graph with costs 2/3. Among equal-cost predecessors of a tile, prefer the one entered by an orthogonal step, then the predecessor earliest in reading order. With `diagonalSqueeze: false`, a diagonal step is forbidden when both orthogonally adjacent tiles it cuts past are walls.
 
 ### 4.5 Monster phase (deliberately different from the reference; see 4.6)
 1. Order: living monsters sorted by `dist` to hero ascending; ties by reading order of their tile. Each monster acts fully before the next, against the updated board.
@@ -252,7 +255,7 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 | 1 | Original game in the same genre, not a recreation | Avoid reproducing a commercial product's identity and content | Faithful digital port |
 | 2 | Pure TS engine + `useReducer` | Testable, deterministic, reused by sim and preview | Logic in components; Redux |
 | 3 | Range = open-grid distance, sight handles walls (D-01) | Simple, deterministic | Path-based range |
-| 4 | LOS ignores corner/edge grazing (D-03) | Exact, symmetric, consistent with diagonal squeeze | Grazing blocks |
+| 4 | LOS blocked by interior or edge overlap, not by corner touch (D-03, revised v0.2) | Walls block straight-row shots; exact; symmetric; consistent with diagonal squeeze | v0.1 rule (edge-running lines clear) — walls failed to block row shots |
 | 5 | "Best reachable shot" AI with deterministic ties (D-05) | Exact preview, readable enemies, own design | Reference priority + player-chosen ties |
 | 6 | Autosave with RNG state (D-11) | No reroll-by-reload | Save only between floors |
 | 7 | Title Lanternfall; assists toggleable; GitHub Pages hosting | Owner decision 2026-12-03 | — |
