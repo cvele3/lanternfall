@@ -1,0 +1,9 @@
+#!/bin/sh
+# Refuse commits whose staged files are not Prettier-formatted (CI runs the same check).
+# Enable once per clone: git config core.hooksPath .githooks
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+echo "$files" | xargs npx --no-install prettier --check --ignore-unknown >/dev/null 2>&1 && exit 0
+echo "pre-commit: formatting issues in staged files. Run: npm run format" >&2
+echo "$files" | xargs npx --no-install prettier --check --ignore-unknown 2>&1 | grep warn >&2
+exit 1
