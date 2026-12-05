@@ -10,7 +10,7 @@ async function assignInOrder(page: Page) {
 
 test.describe('classes (M6)', () => {
   test('choose a class from the title screen', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByRole('button', { name: 'Begin the descent' }).click()
     for (const c of ['warden', 'tinker', 'skirmisher', 'emberwitch', 'none'])
       await expect(page.getByTestId(`class-${c}`)).toBeVisible()
@@ -21,7 +21,7 @@ test.describe('classes (M6)', () => {
   })
 
   test('Tinker flips a die for 1 Health, once per floor', async ({ page }) => {
-    await page.goto('/?seed=1&class=tinker')
+    await page.goto('./?seed=1&class=tinker')
     const before = Number(await page.getByTestId('rolled-0').innerText())
     await page.getByTestId('flip-0').click()
     await expect(page.getByTestId('rolled-0')).toHaveText(String(7 - before))
@@ -32,7 +32,7 @@ test.describe('classes (M6)', () => {
   })
 
   test('Warden braces for the turn', async ({ page }) => {
-    await page.goto('/?seed=1&class=warden')
+    await page.goto('./?seed=1&class=warden')
     await assignInOrder(page)
     await page.getByTestId('power-brace').click()
     await expect(page.getByTestId('braced')).toContainText('Braced: 1 less damage')
@@ -43,7 +43,7 @@ test.describe('classes (M6)', () => {
   })
 
   test('Emberwitch sears a monster in reach', async ({ page }) => {
-    await page.goto('/?seed=1&class=emberwitch')
+    await page.goto('./?seed=1&class=emberwitch')
     for (let turn = 0; turn < 12; turn++) {
       await assignInOrder(page)
       const monsters = page.locator('[data-testid^="monster-"]')

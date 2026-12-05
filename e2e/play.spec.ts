@@ -19,7 +19,7 @@ async function assignDice(page: Page, prefer: 'attack' | 'speed' = 'attack') {
 
 test.describe('one floor vertical slice (M4)', () => {
   test('assign dice, move, end the turn, and see the monsters respond', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await expect(page.getByTestId('progress')).toContainText('Floor 1 of 12 · Turn 1')
 
     // Confirm stays disabled until every stat has a die; picking a held die swaps it.
@@ -52,7 +52,7 @@ test.describe('one floor vertical slice (M4)', () => {
   })
 
   test('a monster that comes into range can be inspected and hit', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     for (let turn = 0; turn < 12; turn++) {
       await assignDice(page)
       const attackable = page.locator('[data-attackable="true"]')
@@ -71,7 +71,7 @@ test.describe('one floor vertical slice (M4)', () => {
   })
 
   test('an out-of-reach monster explains why it cannot be hit', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await assignDice(page)
     await page.getByTestId('monster-1').click()
     await expect(page.getByTestId('target-info')).toContainText(/Out of Range|No line of sight/)
@@ -80,7 +80,7 @@ test.describe('one floor vertical slice (M4)', () => {
   test('clearing a floor offers a reward and descends to the next floor (R-05, R-15)', async ({
     page,
   }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     for (let turn = 0; turn < 30; turn++) {
       await assignDice(page)
       // Hit every monster in reach with as many hits as affordable.

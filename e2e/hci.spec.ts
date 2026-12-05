@@ -11,7 +11,7 @@ async function loadSave(page: Page, save: string) {
       sessionStorage.setItem('fixture-loaded', '1')
     }
   }, save)
-  await page.goto('/')
+  await page.goto('./')
 }
 
 async function assignInOrder(page: Page) {
@@ -34,13 +34,13 @@ test.describe('M8.5 audit fixes', () => {
   test('motion can be switched off from the title and the game (WCAG 2.2.2, R-27)', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto('./')
     expect(await endlessAnimations(page)).toBeGreaterThan(0)
     await page.getByTestId('toggle-motion').click()
     await expect(page.getByTestId('toggle-motion')).toHaveText('Motion: off')
     expect(await endlessAnimations(page)).toBe(0)
 
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await expect(page.getByTestId('toggle-motion')).toHaveText('Motion: off')
     expect(await endlessAnimations(page)).toBe(0)
     await page.getByTestId('toggle-motion').click()
@@ -50,7 +50,7 @@ test.describe('M8.5 audit fixes', () => {
   test('threats are marked by shape, not only colour, and read out (WCAG 1.4.1, R-30)', async ({
     page,
   }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     for (let turn = 0; turn < 10; turn++) {
       await assignInOrder(page)
       const attackers = page.locator('[data-testid^="ghost-"][data-attacks="true"]')
@@ -104,7 +104,7 @@ test.describe('M8.5 audit fixes', () => {
   })
 
   test('starting a new run warns that the saved run will be replaced (R-29)', async ({ page }) => {
-    await page.goto('/?seed=1&class=warden')
+    await page.goto('./?seed=1&class=warden')
     await assignInOrder(page)
     await page.getByTestId('exit').click()
     await page.getByRole('button', { name: 'New run' }).click()
@@ -113,10 +113,14 @@ test.describe('M8.5 audit fixes', () => {
   })
 
   test('how to play lists the accessibility features (GAG basic)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByTestId('help-open').click()
     const help = page.getByTestId('how-to-play')
     for (const t of ['Accessibility', 'Motion', 'keyboard', 'reduce motion'])
       await expect(help).toContainText(t)
+    await expect(help.getByRole('link', { name: 'Send feedback' })).toHaveAttribute(
+      'href',
+      'https://github.com/cvele3/lanternfall/issues',
+    )
   })
 })

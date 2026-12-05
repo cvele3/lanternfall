@@ -38,19 +38,19 @@ async function loadVictoryFixture(page: Page) {
       sessionStorage.setItem('fixture-loaded', '1')
     }
   }, VICTORY_SAVE)
-  await page.goto('/')
+  await page.goto('./')
 }
 
 test.describe('accessibility and polish (M8)', () => {
   test('no serious accessibility violations on any screen (R-25)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await expectAccessible(page, 'title')
     await page.getByTestId('help-open').click()
     await expectAccessible(page, 'help')
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Begin the descent' }).click()
     await expectAccessible(page, 'class select')
-    await page.goto('/?seed=1&class=tinker')
+    await page.goto('./?seed=1&class=tinker')
     await expectAccessible(page, 'assign')
     await assignInOrder(page)
     await page.getByTestId('monster-1').click()
@@ -59,7 +59,7 @@ test.describe('accessibility and polish (M8)', () => {
   })
 
   test('a whole turn can be played with the keyboard alone (R-25)', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     for (const id of ['assign-speed-0', 'assign-attack-1', 'assign-defense-2', 'confirm-dice']) {
       await tabTo(page, id)
       await page.keyboard.press('Enter')
@@ -82,7 +82,7 @@ test.describe('accessibility and polish (M8)', () => {
   })
 
   test('the keyboard cursor can select a monster', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await assignInOrder(page)
     await page.getByTestId('board').focus()
     // From the hero at column 4, row 7 to the Cinder Mite at column 2, row 2.
@@ -110,11 +110,11 @@ test.describe('accessibility and polish (M8)', () => {
       ])
       expect(scroll, where).toBeLessThanOrEqual(inner)
     }
-    await page.goto('/')
+    await page.goto('./')
     await noOverflow('title')
     await page.getByRole('button', { name: 'Begin the descent' }).click()
     await noOverflow('class select')
-    await page.goto('/?seed=1&class=tinker')
+    await page.goto('./?seed=1&class=tinker')
     await noOverflow('assign')
     await assignInOrder(page)
     await noOverflow('hero turn')
@@ -124,7 +124,7 @@ test.describe('accessibility and polish (M8)', () => {
 
   test('new log lines do not scroll the page on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 700 })
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await page.getByTestId('assign-speed-0').click()
     await page.getByTestId('assign-attack-1').click()
     await page.getByTestId('assign-defense-2').click()
@@ -136,7 +136,7 @@ test.describe('accessibility and polish (M8)', () => {
   })
 
   test('how to play explains the rules and closes with Escape (M8-02)', async ({ page }) => {
-    await page.goto('/')
+    await page.goto('./')
     await page.getByTestId('help-open').click()
     const help = page.getByTestId('how-to-play')
     await expect(help).toBeVisible()
@@ -156,7 +156,7 @@ test.describe('accessibility and polish (M8)', () => {
     await expect(help).toBeHidden()
     await expect(page.getByTestId('help-open')).toBeFocused()
 
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await page.getByTestId('help-open').click()
     await expect(page.getByTestId('how-to-play')).toBeVisible()
     await page.getByTestId('help-close').click()
@@ -165,7 +165,7 @@ test.describe('accessibility and polish (M8)', () => {
 
   test('reduced motion switches off movement and idle animation (R-25)', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     const style = await page
       .locator('[data-testid="monster-1"] > g')
       .evaluate((g) => [

@@ -648,3 +648,11 @@ button:disabled {
   color: #ffd2c8;
   background: #3a1a14;
 }
+
+.help a {
+  color: var(--accent-hi);
+}
+.help a:focus-visible {
+  outline: var(--px) solid var(--accent-hi);
+  outline-offset: 2px;
+}

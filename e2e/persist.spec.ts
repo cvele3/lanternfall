@@ -12,7 +12,7 @@ const hp = (status: string) => Number(/(\d+)\/\d+/.exec(status)![1])
 
 test.describe('autosave, undo and threat preview (M7)', () => {
   test('reloading mid-turn resumes the identical state (R-22)', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await expect(page).not.toHaveURL(/seed=/)
     await assignInOrder(page)
     await page.locator('[data-testid^="move-"]').first().click()
@@ -29,7 +29,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
   })
 
   test('the title screen offers to continue a saved run', async ({ page }) => {
-    await page.goto('/?seed=7&class=skirmisher')
+    await page.goto('./?seed=7&class=skirmisher')
     await assignInOrder(page)
     await page.getByTestId('exit').click()
     await expect(page.getByTestId('continue')).toContainText('Continue: floor 1, Skirmisher')
@@ -44,7 +44,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
         sessionStorage.setItem('seeded', '1')
       }
     })
-    await page.goto('/')
+    await page.goto('./')
     await expect(page.getByTestId('save-incompatible')).toContainText("can't be loaded")
     await page.getByRole('button', { name: 'Discard it' }).click()
     await expect(page.getByTestId('save-incompatible')).toHaveCount(0)
@@ -52,7 +52,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
   })
 
   test('undo steps back through moves and the dice assignment (R-21)', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await expect(page.getByTestId('undo')).toHaveCount(0)
     await assignInOrder(page)
     const start = await page.getByTestId('hero').getAttribute('aria-label')
@@ -67,7 +67,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
   })
 
   test('undo is gone after ending the turn, and can be switched off (R-27)', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await assignInOrder(page)
     await page.getByTestId('end-turn').click()
     await expect(page.getByTestId('dice-tray')).toBeVisible()
@@ -82,7 +82,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
   })
 
   test('the threat preview matches the damage actually taken (R-20)', async ({ page }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     for (let turn = 0; turn < 8; turn++) {
       await assignInOrder(page)
       await expect(page.getByTestId('preview-line')).toContainText('If you end your turn here')
@@ -107,7 +107,7 @@ test.describe('autosave, undo and threat preview (M7)', () => {
   test('hovering a tile previews the damage there; the preview can be switched off', async ({
     page,
   }) => {
-    await page.goto('/?seed=1')
+    await page.goto('./?seed=1')
     await assignInOrder(page)
     await page.locator('[data-testid^="move-"]').first().hover()
     await expect(page.getByTestId('threat-preview')).toHaveAttribute('data-damage', /\d+/)

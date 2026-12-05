@@ -188,6 +188,13 @@ export function HowToPlay({ open, campaign, onClose }: HowToPlayProps) {
             aloud to screen readers.
           </li>
           <li>There are no time limits and no sounds. Settings are remembered.</li>
+          <li>
+            Something hard to use?{' '}
+            <a href="https://github.com/cvele3/lanternfall/issues" target="_blank" rel="noreferrer">
+              Send feedback
+            </a>
+            .
+          </li>
         </ul>
       </section>
 
