@@ -10,6 +10,7 @@ Original solo dice-tactics browser game named Lanternfall. React + Vite + TypeSc
 - Commands: dev server `npm run dev` · all checks `npm run verify` (typecheck, lint, format check, unit tests, build) · one test file `npx vitest run <path>` · browser tests `npm run e2e` · fix formatting `npm run format` · regenerate e2e save fixtures after save/schema changes `npm run fixtures` · balance report `npm run sim -- --runs 400 --seeds D` (add `--class warden|tinker|skirmisher|emberwitch|all`) (~55 s; seed sets A–E; A is the tuning set, use an untouched set to confirm).
 - Balance changes: compare paired on the same seed set, then confirm on a held-out set (SPEC §7). Monster stats: src/content/monsters.ts; floors: src/content/floors.ts.
 - Lint (`.oxlintrc.json`) forbids `src/engine`, `src/content`, `src/sim` from importing react, react-dom, `ui/` or `persist/`.
+- Run `npm run verify` before every commit. A pre-commit hook in `.githooks/` checks formatting of staged files; enable it in a fresh clone with `git config core.hooksPath .githooks`.
 - Prettier ignores all `*.md` files and `e2e/fixtures` on purpose; keep docs hand-formatted.
 - Before a release run the audit prompt in `docs/AUDIT.md` (ideally in a fresh session) and file the report under `docs/audits/`.
 - Accessibility: `e2e/m8.spec.ts` runs axe on every screen and fails on serious/critical issues; keep it green when changing UI.
