@@ -7,10 +7,11 @@ Original solo dice-tactics browser game named Lanternfall. React + Vite + TypeSc
 - Rules live only in `src/engine/` (pure TS, no React imports). UI dispatches engine actions; it never re-implements rules.
 - Engine tests derive expectations from docs/SPEC.md §4. Change a spec-derived test only together with a SPEC change and a decision-log entry.
 - Node >= 20 via fnm (`fnm` is set up in ~/.zshrc). Stack: Vite 8, React 19, TypeScript 7 (strict), Vitest 5, fast-check, Playwright (Chromium), oxlint, Prettier.
-- Commands: dev server `npm run dev` · all checks `npm run verify` (typecheck, lint, format check, unit tests, build) · one test file `npx vitest run <path>` · browser tests `npm run e2e` · fix formatting `npm run format` · balance report `npm run sim -- --runs 400 --seeds D` (add `--class warden|tinker|skirmisher|emberwitch|all`) (~55 s; seed sets A–E; A is the tuning set, use an untouched set to confirm).
+- Commands: dev server `npm run dev` · all checks `npm run verify` (typecheck, lint, format check, unit tests, build) · one test file `npx vitest run <path>` · browser tests `npm run e2e` · fix formatting `npm run format` · regenerate e2e save fixtures after save/schema changes `npm run fixtures` · balance report `npm run sim -- --runs 400 --seeds D` (add `--class warden|tinker|skirmisher|emberwitch|all`) (~55 s; seed sets A–E; A is the tuning set, use an untouched set to confirm).
 - Balance changes: compare paired on the same seed set, then confirm on a held-out set (SPEC §7). Monster stats: src/content/monsters.ts; floors: src/content/floors.ts.
 - Lint (`.oxlintrc.json`) forbids `src/engine`, `src/content`, `src/sim` from importing react, react-dom, `ui/` or `persist/`.
-- Prettier ignores all `*.md` files on purpose; keep docs hand-formatted.
+- Prettier ignores all `*.md` files and `e2e/fixtures` on purpose; keep docs hand-formatted.
+- Accessibility: `e2e/m8.spec.ts` runs axe on every screen and fails on serious/critical issues; keep it green when changing UI.
 
 # Session routine
 1. Read docs/progress.md and docs/features.json; pick the highest-priority failing feature of the current milestone.

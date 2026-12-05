@@ -169,7 +169,7 @@
       "title": "Screens: title, reward, victory, defeat",
       "acceptance": "Full run playable start to finish",
       "requirements": ["R-14", "R-15", "R-16"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M5-03",
@@ -225,7 +225,7 @@
       "title": "Accessibility and responsive layout",
       "acceptance": "Keyboard-only e2e run; no serious axe violations; usable at 375px width; reduced motion honored",
       "requirements": ["R-25"],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M8-02",
@@ -233,7 +233,7 @@
       "title": "How-to-play screen",
       "acceptance": "Covers turn order, costs, range/sight, damage formula",
       "requirements": [],
-      "passes": false
+      "passes": true
     },
     {
       "id": "M9-01",

@@ -109,3 +109,17 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Evidence: `npm run verify` → exit 0 (14 files, 162 tests). `npm run e2e` → 16 passed incl. 7 new: reload resumes identical state and strips ?seed; Continue from title; unreadable save refused + discard; undo through moves and assignment (button and Ctrl/Cmd+Z); undo cleared at turn end, switch persists; preview == damage actually taken over 8 turns; hover preview + switch persists. Screenshot of preview reviewed.
 - Status: M7-01..M7-04 VERIFIED. M0-03 still PARTIAL (no CI run; no GitHub remote yet). M5-02 still PARTIAL (victory screen not e2e-exercised).
 - Next: M8 polish/accessibility/how-to-play, M9 GitHub Pages.
+
+## 2026-12-05 — Session 2: M8 accessibility, keyboard, phone layout, how to play; M5-02 closed
+- Session start: working tree clean at 75d3377; `npm run verify` → exit 0 (162 tests).
+- Added @axe-core/playwright (dev, MPL-2.0). Exploratory audit found: monster `<g>` with aria-label but no role (non-interactive phase); Flip buttons' accessible name did not contain their visible text. Both fixed. Later audit found low-contrast class flavour text on hover → uses --muted.
+- Keyboard: board is one tab stop with an arrow-key cursor (SPEC v0.7, R-25), cursor shown only for keyboard focus, drives the threat preview, announced via live region; tiles/monsters no longer individual tab stops.
+- Bugs found by the new tests/screenshots:
+  1. Keyboard focus could not reach End turn after a move: action buttons were disabled during animations (disabled buttons drop focus) and input during animation was silently ignored → buttons stay enabled; an action mid-animation now skips the remaining frames (unit test added).
+  2. On phones the page jumped to the log after every action: LogPanel used scrollIntoView (scrolls the page too) → scroll the log box only. Regression test verified to fail on the old code (scrollY 571) and pass on the new.
+  3. Help dialog inherited the title screen's centring and 34ch paragraph width; phone header toggles wrapped mid-label.
+- How to play: native <dialog> from title and game header (Escape closes, focus returns), range diagram generated from dist(), class rules generated from campaign numbers.
+- M5-02: `npm run fixtures` (scripts/make-fixtures.ts) writes e2e/fixtures/victory-save.json — final floor, Ashwyrm at 1 HP; e2e loads it as a save, wins, checks Victory screen, axe, and that the save is cleared.
+- Evidence: `npm run verify` → exit 0 (163 tests). `npm run e2e` → 24 passed incl. 8 in m8.spec.ts: axe on title/help/class select/assign/hero turn/victory (no serious or critical), keyboard-only turn (Tab + arrows + Enter), keyboard monster selection, no horizontal overflow at 375px on 5 screens, no page scroll from log on phone, how-to-play content + Escape/focus return, reduced motion (animation none, transition 0s), victory. Screenshots reviewed (help dialog, 375px assign and hero turn).
+- Not covered: real screen-reader testing (VoiceOver/NVDA) was not done; axe is automated and partial.
+- Status: M8-01, M8-02, M5-02 VERIFIED. Remaining: M0-03 (CI) and M9-01 (Pages) — both need the GitHub repository.

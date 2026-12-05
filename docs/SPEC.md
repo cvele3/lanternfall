@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.6
+# Lanternfall — Design Spec v0.7
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -85,7 +85,7 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 - R-24 IF a save has an unknown schema version THEN THE SYSTEM SHALL refuse it with a message and offer a new run, never crash.
 
 **Quality**
-- R-25 THE SYSTEM SHALL be fully playable by keyboard and by touch, and respect `prefers-reduced-motion`.
+- R-25 THE SYSTEM SHALL be fully playable by keyboard and by touch, and respect `prefers-reduced-motion`. Keyboard (v0.7): Tab reaches dice, board and buttons; on the board, arrow keys move a cursor that drives the threat preview and is announced via a live region, Enter moves there or selects the monster there, Home returns to the hero, Escape hides the cursor; Ctrl/Cmd+Z undoes.
 - R-26 THE SYSTEM SHALL build to static files deployable on any static host.
 
 ## 4. Rules specification (the oracle for engine tests)
@@ -273,6 +273,8 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 | 6 | Autosave with RNG state (D-11) | No reroll-by-reload | Save only between floors |
 | 7 | Title Lanternfall; assists toggleable; GitHub Pages hosting | Owner decision 2026-12-03 | — |
 | 8 | Monster AI option B confirmed (D-05) | Owner decision 2026-12-03; keeps threat preview exact | Reference-style priority |
+| 13 | Input during an animation skips the rest of it; buttons are never disabled for animations (v0.7) | Disabled buttons dropped keyboard focus and inputs were silently ignored | Disable controls while animating |
+| 12 | Board keyboard cursor instead of one tab stop per tile (v0.7) | ~30 tab stops per turn; cursor also drives the preview and screen-reader descriptions | Tab through every tile |
 | 11 | Tinker's Flip costs 1 Health; Brace 1; Skirmish +4 (v0.5) | Simulator: free Flip and Brace 2 gave 80–83% vs 57% for the others | Weaker numbers only (Tinker had no numeric knob) |
 | 10 | Skirmisher and Emberwitch redesigned before implementation (v0.4) | Simpler rules, visible effects, no path-cost state | Diagonal discount; pending hit discount |
 | 9 | Tier 2 advances by remaining route cost, not along one fixed path (v0.3) | Slow monsters froze when the cheapest path began with an unaffordable diagonal | Follow the cheapest path prefix |

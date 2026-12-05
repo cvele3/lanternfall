@@ -7,6 +7,7 @@ import { PixelImg } from './ui/art/Pixel'
 import { HERO, wordSprite } from './ui/art/sprites'
 import { ClassSelect } from './ui/ClassSelect'
 import { GameScreen } from './ui/GameScreen'
+import { HowToPlay } from './ui/HowToPlay'
 import { randomSeed } from './ui/seed'
 import { browserStore, type GameStart } from './ui/useGame'
 
@@ -48,6 +49,7 @@ function initialScreen(saved: LoadResult): Screen {
 export default function App() {
   const [saved, setSaved] = useState<LoadResult>(() => loadRun(browserStore(), LANTERNFALL))
   const [screen, setScreen] = useState<Screen>(() => initialScreen(saved))
+  const [helpOpen, setHelpOpen] = useState(false)
 
   const toTitle = () => {
     setSaved(loadRun(browserStore(), LANTERNFALL))
@@ -114,6 +116,15 @@ export default function App() {
       >
         {saved.kind === 'ok' ? 'New run' : 'Begin the descent'}
       </button>
+      <button
+        type="button"
+        className="title-secondary"
+        data-testid="help-open"
+        onClick={() => setHelpOpen(true)}
+      >
+        How to play
+      </button>
+      <HowToPlay open={helpOpen} campaign={LANTERNFALL} onClose={() => setHelpOpen(false)} />
     </main>
   )
 }

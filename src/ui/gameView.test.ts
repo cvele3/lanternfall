@@ -67,6 +67,21 @@ describe('undo within a turn (R-21, D-10)', () => {
   })
 })
 
+describe('input during animation', () => {
+  it('is applied immediately and replaces the remaining frames', () => {
+    const v = act(initView(testCampaign, 6, null), {
+      type: 'ASSIGN',
+      speed: 0,
+      attack: 1,
+      defense: 2,
+    })
+    const animating: GameView = { ...v, frames: [{ hero: v.state.hero.pos, monsters: {} }] }
+    const ended = applyAction(testCampaign, animating, { type: 'END_TURN' }, false)
+    expect(ended.state.turn).toBe(v.state.turn + 1)
+    expect(ended.frames).toEqual([])
+  })
+})
+
 describe('threat preview is exact (R-20)', () => {
   it('predicts the same damage and monster tiles as actually ending the turn on any reachable tile', () => {
     fc.assert(

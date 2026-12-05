@@ -103,7 +103,7 @@ export function DiceTray({ dice, base, disabled, onConfirm, flip }: DiceTrayProp
               className={styles.powerButton}
               data-testid={`flip-${i}`}
               disabled={disabled || !flip.available}
-              aria-label={`Flip die ${i + 1} from ${value} to ${7 - value}, costs ${flip.healthCost} Health`}
+              aria-label={`${value}→${7 - value}: flip die ${i + 1}, costs ${flip.healthCost} Health`}
               onClick={() => flip.onFlip(i as DieIndex)}
             >
               {value}→{7 - value}

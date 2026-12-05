@@ -242,19 +242,18 @@ export function RewardPanel({ state, campaign, disabled, onChoose }: RewardPanel
 }
 
 export function LogPanel({ log }: { readonly log: readonly LogLine[] }) {
-  const end = useRef<HTMLLIElement>(null)
+  const box = useRef<HTMLElement>(null)
   useEffect(() => {
-    // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect
-    // must return nothing or a cleanup function.
-    end.current?.scrollIntoView({ block: 'nearest' })
+    // Scroll only the log box. scrollIntoView would also scroll the page, which on phones
+    // (log below the board) yanked the view down after every action.
+    const el = box.current
+    if (el) el.scrollTop = el.scrollHeight
   }, [log])
   return (
-    <section className={`${styles.panel} ${styles.logPanel}`} aria-label="Log">
+    <section ref={box} className={`${styles.panel} ${styles.logPanel}`} aria-label="Log">
       <ol className={styles.log} aria-live="polite" data-testid="log">
-        {log.map((l, i) => (
-          <li key={l.id} ref={i === log.length - 1 ? end : undefined}>
-            {l.text}
-          </li>
+        {log.map((l) => (
+          <li key={l.id}>{l.text}</li>
         ))}
       </ol>
     </section>

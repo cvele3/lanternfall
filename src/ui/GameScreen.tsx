@@ -4,6 +4,7 @@ import { PixelImg } from './art/Pixel'
 import { wordSprite } from './art/sprites'
 import { Board } from './Board'
 import { DiceTray } from './DiceTray'
+import { HowToPlay } from './HowToPlay'
 import styles from './game.module.css'
 import { LogPanel, RewardPanel, StatusPanel, TurnPanel } from './Panels'
 import { threatPreview } from './preview'
@@ -54,6 +55,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
     [settings.preview, busy, state],
   )
   const [hovered, setHovered] = useState<Pos | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const hoverPreview = useMemo(
     () =>
       settings.preview &&
@@ -64,6 +66,8 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
         : null,
     [settings.preview, busy, hovered, state],
   )
+  // Buttons stay enabled while pieces animate: a disabled button drops keyboard focus.
+  // An action sent mid-animation skips the rest of the animation (applyAction).
   const undoAvailable = settings.undo && canUndo && !busy
 
   // Ctrl/Cmd+Z undoes the last action of this turn.
@@ -100,6 +104,14 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
             testId="toggle-preview"
             onChange={(previewOn) => setSettings({ ...settings, preview: previewOn })}
           />
+          <button
+            type="button"
+            className={styles.toggle}
+            data-testid="help-open"
+            onClick={() => setHelpOpen(true)}
+          >
+            Help
+          </button>
           <button
             type="button"
             className={styles.toggle}
@@ -155,7 +167,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
               key={`${state.turn}-${view.history.length}`}
               dice={state.dice}
               base={state.hero.base}
-              disabled={busy}
+              disabled={false}
               onConfirm={(a) => act({ type: 'ASSIGN', ...a })}
               {...(state.heroClass === 'tinker' && {
                 flip: {
@@ -176,7 +188,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
               onBrace={() => act({ type: 'USE_POWER', power: 'brace' })}
               onEmber={(target) => act({ type: 'USE_POWER', power: 'ember', target })}
               selectedTarget={selectedTarget}
-              disabled={busy}
+              disabled={false}
               onHit={(target, hits) => act({ type: 'ATTACK', target, hits })}
               onEndTurn={() => {
                 setSelected(null)
@@ -188,7 +200,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
             <RewardPanel
               state={state}
               campaign={campaign}
-              disabled={busy}
+              disabled={false}
               onChoose={(reward) => act({ type: 'CHOOSE_REWARD', reward })}
             />
           )}
@@ -211,6 +223,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
           <LogPanel log={view.log} />
         </aside>
       </main>
+      <HowToPlay open={helpOpen} campaign={campaign} onClose={() => setHelpOpen(false)} />
     </div>
   )
 }

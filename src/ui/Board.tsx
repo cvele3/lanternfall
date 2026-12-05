@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import {
   attackOptions,
   heroMoveOptions,
@@ -128,6 +128,52 @@ export function Board({
   const target = selectedTarget === null ? undefined : attacks.get(selectedTarget)
   const light = center(heroPos)
 
+  // Keyboard cursor (R-25): arrows move it, Enter acts, Escape hides it. It drives the
+  // hover preview and is announced through a live region.
+  const [cursor, setCursor] = useState<Pos | null>(null)
+  const [focused, setFocused] = useState(false)
+  const moveCursor = (p: Pos | null) => {
+    setCursor(p)
+    onHover(p)
+  }
+  const onBoardKey = (e: KeyboardEvent) => {
+    setFocused(true)
+    const from = cursor ?? state.hero.pos
+    const delta: Record<string, [number, number]> = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    }
+    const d = delta[e.key]
+    if (d) {
+      e.preventDefault()
+      moveCursor({
+        x: Math.min(grid.width - 1, Math.max(0, from.x + d[0])),
+        y: Math.min(grid.height - 1, Math.max(0, from.y + d[1])),
+      })
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      moveCursor(state.hero.pos)
+    } else if (e.key === 'Escape') {
+      moveCursor(null)
+    } else if ((e.key === 'Enter' || e.key === ' ') && cursor && interactive) {
+      e.preventDefault()
+      const m = state.monsters.find((x) => samePos(x.pos, cursor))
+      if (m) onSelectTarget(m.id)
+      else if (moves.has(key(cursor))) onMove(cursor)
+    }
+  }
+  const cursorText = cursor
+    ? describeTile(
+        state,
+        cursor,
+        moves,
+        attacks,
+        hoveredMove ? (hoverPreview?.damage ?? null) : null,
+      )
+    : ''
+
   const tiles = useMemo(
     () =>
       grid.tiles.map((tile, i) => {
@@ -161,7 +207,7 @@ export function Board({
           width={T - 2 * PX}
           height={T - 2 * PX}
           role="button"
-          tabIndex={0}
+          tabIndex={-1}
           aria-label={`Move to ${place(p)}, costs ${cost} Speed`}
           onClick={() => onMove(p)}
           onKeyDown={(e) => activate(e, () => onMove(p))}
@@ -186,162 +232,225 @@ export function Board({
   })
 
   return (
-    <svg
-      className={styles.board}
-      viewBox={`0 0 ${grid.width * T} ${grid.height * T}`}
-      aria-label={`Floor ${state.floor + 1} map`}
-      data-testid="board"
-    >
-      <defs>
-        <radialGradient
-          id="lantern-dark"
-          gradientUnits="userSpaceOnUse"
-          cx={light.x}
-          cy={light.y}
-          r={T * 6.5}
-        >
-          <stop offset="0" stopColor="#000" stopOpacity="0" />
-          <stop offset="0.35" stopColor="#000" stopOpacity="0.08" />
-          <stop offset="1" stopColor="#000" stopOpacity="0.62" />
-        </radialGradient>
-        <radialGradient
-          id="lantern-warm"
-          gradientUnits="userSpaceOnUse"
-          cx={light.x}
-          cy={light.y}
-          r={T * 2.4}
-        >
-          <stop offset="0" stopColor="#ffb347" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <g>{tiles}</g>
-      <rect
-        className={styles.lightWarm}
-        width={grid.width * T}
-        height={grid.height * T}
-        fill="url(#lantern-warm)"
-        pointerEvents="none"
-      />
-      <g>{moveTargets}</g>
-
-      {path && (
-        <g className={styles.pathPreview} pointerEvents="none">
-          {path.map((p, i) => (
-            <rect
-              key={i}
-              x={center(p).x - (i === path.length - 1 ? 3 : 2) * PX}
-              y={center(p).y - (i === path.length - 1 ? 3 : 2) * PX}
-              width={(i === path.length - 1 ? 6 : 4) * PX}
-              height={(i === path.length - 1 ? 6 : 4) * PX}
-            />
-          ))}
-        </g>
-      )}
-
-      {threat && (
-        <g pointerEvents="none" data-testid="threat-preview" data-damage={threat.damage}>
-          {threat.ghosts.map((g) => {
-            const m = state.monsters.find((x) => x.id === g.id)
-            if (!m) return null
-            const moved = ghostMoves(g)
-            return (
-              <g key={g.id} data-testid={`ghost-${g.id}`} data-attacks={g.attacks}>
-                {moved && (
-                  <>
-                    <line
-                      className={styles.ghostTrail}
-                      x1={center(g.from).x}
-                      y1={center(g.from).y}
-                      x2={center(g.to).x}
-                      y2={center(g.to).y}
-                    />
-                    <g
-                      className={styles.ghost}
-                      transform={`translate(${g.to.x * T}, ${g.to.y * T})`}
-                    >
-                      <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
-                    </g>
-                  </>
-                )}
-                {g.attacks && (
-                  <g transform={`translate(${g.to.x * T}, ${g.to.y * T})`}>
-                    <Brackets className={styles.threatBrackets} />
-                  </g>
-                )}
-              </g>
-            )
-          })}
-          {hoveredMove && (
-            <SpriteImage
-              sprite={numberSprite(threat.damage, threat.damage > 0 ? 'e' : 'n', 'k')}
-              x={hoveredMove.x * T}
-              y={hoveredMove.y * T}
-              w={numberSprite(threat.damage)[0]!.length * PX}
-              h={7 * PX}
-            />
-          )}
-        </g>
-      )}
-
-      {target && target.hasSight && (
-        <line
-          className={target.inRange ? styles.sightLine : styles.sightLineFar}
-          x1={center(heroPos).x}
-          y1={center(heroPos).y}
-          x2={center(target.target.pos).x}
-          y2={center(target.target.pos).y}
-        />
-      )}
-
-      {state.monsters.map((m) => {
-        const p = monsterPos(m.id, m.pos)
-        const option = attacks.get(m.id)
-        const attackable = (option?.maxHits ?? 0) > 0
-        const selected = selectedTarget === m.id
-        const select = () => onSelectTarget(m.id)
-        return (
-          <g
-            key={m.id}
-            className={`${styles.unit} ${styles.monster}`}
-            style={{ transform: `translate(${p.x * T}px, ${p.y * T}px)` }}
-            data-testid={`monster-${m.id}`}
-            data-attackable={attackable}
-            role={interactive ? 'button' : undefined}
-            tabIndex={interactive ? 0 : undefined}
-            aria-label={`${m.name}, ${m.hp} of ${m.maxHp} Health, ${place(p)}${attackable ? ', can be attacked' : ''}`}
-            onClick={interactive ? select : undefined}
-            onKeyDown={interactive ? (e) => activate(e, select) : undefined}
-          >
-            <rect className={styles.hitArea} width={T} height={T} />
-            <g className={styles.bob}>
-              <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
-            </g>
-            <HpBadge hp={m.hp} />
-            {attackable && !selected && <Brackets className={styles.bracketsTarget} />}
-            {selected && <Brackets className={styles.bracketsSelected} />}
-          </g>
-        )
-      })}
-
-      <g
-        className={`${styles.unit} ${styles.hero}`}
-        style={{ transform: `translate(${heroPos.x * T}px, ${heroPos.y * T}px)` }}
-        data-testid="hero"
-        aria-label={`You, ${state.hero.hp} of ${state.hero.maxHp} Health, ${place(heroPos)}`}
-        role="img"
+    <>
+      <svg
+        className={styles.board}
+        viewBox={`0 0 ${grid.width * T} ${grid.height * T}`}
+        role="application"
+        aria-label={`Floor ${state.floor + 1} map`}
+        aria-describedby="board-help"
+        data-testid="board"
+        tabIndex={0}
+        onKeyDown={onBoardKey}
+        onFocus={(e) => {
+          // Show the cursor only for keyboard focus, not when a mouse click focuses the board.
+          if (!e.currentTarget.matches(':focus-visible')) return
+          setFocused(true)
+          if (cursor === null) moveCursor(state.hero.pos)
+        }}
+        onBlur={() => setFocused(false)}
       >
-        <SpriteImage sprite={heroSprite(state.heroClass)} x={0} y={0} />
-        <HpBadge hp={state.hero.hp} />
-      </g>
+        <defs>
+          <radialGradient
+            id="lantern-dark"
+            gradientUnits="userSpaceOnUse"
+            cx={light.x}
+            cy={light.y}
+            r={T * 6.5}
+          >
+            <stop offset="0" stopColor="#000" stopOpacity="0" />
+            <stop offset="0.35" stopColor="#000" stopOpacity="0.08" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.62" />
+          </radialGradient>
+          <radialGradient
+            id="lantern-warm"
+            gradientUnits="userSpaceOnUse"
+            cx={light.x}
+            cy={light.y}
+            r={T * 2.4}
+          >
+            <stop offset="0" stopColor="#ffb347" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#ffb347" stopOpacity="0" />
+          </radialGradient>
+        </defs>
 
-      <rect
-        width={grid.width * T}
-        height={grid.height * T}
-        fill="url(#lantern-dark)"
-        pointerEvents="none"
-      />
-    </svg>
+        <g>{tiles}</g>
+        <rect
+          className={styles.lightWarm}
+          width={grid.width * T}
+          height={grid.height * T}
+          fill="url(#lantern-warm)"
+          pointerEvents="none"
+        />
+        <g>{moveTargets}</g>
+
+        {path && (
+          <g className={styles.pathPreview} pointerEvents="none">
+            {path.map((p, i) => (
+              <rect
+                key={i}
+                x={center(p).x - (i === path.length - 1 ? 3 : 2) * PX}
+                y={center(p).y - (i === path.length - 1 ? 3 : 2) * PX}
+                width={(i === path.length - 1 ? 6 : 4) * PX}
+                height={(i === path.length - 1 ? 6 : 4) * PX}
+              />
+            ))}
+          </g>
+        )}
+
+        {threat && (
+          <g pointerEvents="none" data-testid="threat-preview" data-damage={threat.damage}>
+            {threat.ghosts.map((g) => {
+              const m = state.monsters.find((x) => x.id === g.id)
+              if (!m) return null
+              const moved = ghostMoves(g)
+              return (
+                <g key={g.id} data-testid={`ghost-${g.id}`} data-attacks={g.attacks}>
+                  {moved && (
+                    <>
+                      <line
+                        className={styles.ghostTrail}
+                        x1={center(g.from).x}
+                        y1={center(g.from).y}
+                        x2={center(g.to).x}
+                        y2={center(g.to).y}
+                      />
+                      <g
+                        className={styles.ghost}
+                        transform={`translate(${g.to.x * T}, ${g.to.y * T})`}
+                      >
+                        <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
+                      </g>
+                    </>
+                  )}
+                  {g.attacks && (
+                    <g transform={`translate(${g.to.x * T}, ${g.to.y * T})`}>
+                      <Brackets className={styles.threatBrackets} />
+                    </g>
+                  )}
+                </g>
+              )
+            })}
+            {hoveredMove && (
+              <SpriteImage
+                sprite={numberSprite(threat.damage, threat.damage > 0 ? 'e' : 'n', 'k')}
+                x={hoveredMove.x * T}
+                y={hoveredMove.y * T}
+                w={numberSprite(threat.damage)[0]!.length * PX}
+                h={7 * PX}
+              />
+            )}
+          </g>
+        )}
+
+        {target && target.hasSight && (
+          <line
+            className={target.inRange ? styles.sightLine : styles.sightLineFar}
+            x1={center(heroPos).x}
+            y1={center(heroPos).y}
+            x2={center(target.target.pos).x}
+            y2={center(target.target.pos).y}
+          />
+        )}
+
+        {state.monsters.map((m) => {
+          const p = monsterPos(m.id, m.pos)
+          const option = attacks.get(m.id)
+          const attackable = (option?.maxHits ?? 0) > 0
+          const selected = selectedTarget === m.id
+          const select = () => onSelectTarget(m.id)
+          return (
+            <g
+              key={m.id}
+              className={`${styles.unit} ${styles.monster}`}
+              style={{ transform: `translate(${p.x * T}px, ${p.y * T}px)` }}
+              data-testid={`monster-${m.id}`}
+              data-attackable={attackable}
+              role={interactive ? 'button' : 'img'}
+              tabIndex={interactive ? -1 : undefined}
+              aria-label={`${m.name}, ${m.hp} of ${m.maxHp} Health, ${place(p)}${attackable ? ', can be attacked' : ''}`}
+              onClick={interactive ? select : undefined}
+              onKeyDown={interactive ? (e) => activate(e, select) : undefined}
+            >
+              <rect className={styles.hitArea} width={T} height={T} />
+              <g className={styles.bob}>
+                <SpriteImage sprite={MONSTERS[m.type] ?? UNKNOWN_MONSTER} x={0} y={0} />
+              </g>
+              <HpBadge hp={m.hp} />
+              {attackable && !selected && <Brackets className={styles.bracketsTarget} />}
+              {selected && <Brackets className={styles.bracketsSelected} />}
+            </g>
+          )
+        })}
+
+        <g
+          className={`${styles.unit} ${styles.hero}`}
+          style={{ transform: `translate(${heroPos.x * T}px, ${heroPos.y * T}px)` }}
+          data-testid="hero"
+          aria-label={`You, ${state.hero.hp} of ${state.hero.maxHp} Health, ${place(heroPos)}`}
+          role="img"
+        >
+          <SpriteImage sprite={heroSprite(state.heroClass)} x={0} y={0} />
+          <HpBadge hp={state.hero.hp} />
+        </g>
+
+        <rect
+          width={grid.width * T}
+          height={grid.height * T}
+          fill="url(#lantern-dark)"
+          pointerEvents="none"
+        />
+        {focused && cursor && (
+          <g
+            transform={`translate(${cursor.x * T}, ${cursor.y * T})`}
+            pointerEvents="none"
+            data-testid="cursor"
+          >
+            <Brackets className={styles.cursorBrackets} />
+          </g>
+        )}
+      </svg>
+      <p id="board-help" className="visually-hidden">
+        Arrow keys move the cursor. Enter moves there or selects the monster on that tile. Home
+        returns the cursor to you. Escape hides it.
+      </p>
+      <p className="visually-hidden" aria-live="polite" data-testid="board-cursor">
+        {cursorText}
+      </p>
+    </>
   )
+}
+
+const TILE_NAME = { floor: 'floor', wall: 'wall', stairs: 'stairs' } as const
+
+/** Screen-reader description of one tile for the keyboard cursor. */
+function describeTile(
+  state: GameState,
+  p: Pos,
+  moves: ReadonlyMap<string, number>,
+  attacks: ReadonlyMap<number, ReturnType<typeof attackOptions>[number]>,
+  damageIfEnded: number | null,
+): string {
+  const parts = [
+    `${place(p)[0]!.toUpperCase()}${place(p).slice(1)}: ${TILE_NAME[state.grid.tiles[p.y * state.grid.width + p.x] ?? 'floor']}`,
+  ]
+  if (samePos(p, state.hero.pos)) parts.push(`you, ${state.hero.hp} of ${state.hero.maxHp} Health`)
+  const m = state.monsters.find((x) => samePos(x.pos, p))
+  if (m) {
+    const o = attacks.get(m.id)
+    parts.push(
+      `${m.name}, ${m.hp} of ${m.maxHp} Health, Defense ${m.defense}` +
+        (o && o.maxHits > 0
+          ? ', can be attacked'
+          : o && !o.inRange
+            ? ', out of range'
+            : o && !o.hasSight
+              ? ', no line of sight'
+              : ''),
+    )
+  }
+  const cost = moves.get(key(p))
+  if (cost !== undefined) parts.push(`move here for ${cost} Speed`)
+  if (damageIfEnded !== null) parts.push(`ending here: ${damageIfEnded} damage`)
+  return parts.join(', ') + '.'
 }

@@ -417,7 +417,7 @@ button:disabled {
   font-size: 0.95rem;
 }
 .classFlavour {
-  color: #8f8170;
+  color: var(--muted);
   font-size: 0.9rem;
   font-style: italic;
 }
@@ -486,6 +486,7 @@ button:disabled {
 
 .settings {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-left: auto;
 }
@@ -495,6 +496,17 @@ button:disabled {
 .toggle {
   font-size: 0.95rem;
   padding: 4px 10px;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .settings {
+    margin-left: 0;
+    gap: 10px;
+  }
+  .toggle {
+    font-size: 0.85rem;
+    padding: 3px 7px;
+  }
 }
 .toggle[aria-pressed='true'] {
   color: var(--accent-hi);
@@ -524,4 +536,86 @@ button:disabled {
 }
 .previewSafe strong {
   color: #9ee09e;
+}
+
+.board:focus {
+  outline: none;
+}
+.board:focus-visible {
+  outline: var(--px) solid var(--accent-hi);
+  outline-offset: 4px;
+}
+.cursorBrackets rect {
+  fill: #ffffff;
+}
+
+/* ---- how to play ---- */
+
+.help {
+  text-align: left;
+  max-width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 20px 24px;
+  color: var(--fg);
+  background: var(--panel);
+  border: none;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--edge),
+    0 var(--px) 0 0 var(--edge),
+    calc(-1 * var(--px)) 0 0 0 var(--edge),
+    var(--px) 0 0 0 var(--edge);
+}
+.help::backdrop {
+  background: rgba(8, 5, 3, 0.75);
+}
+.helpHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.helpHeader h2 {
+  font-family: var(--font-display);
+  font-variant-ligatures: none;
+  color: var(--accent-hi);
+  margin: 0;
+}
+.help h3 {
+  margin: 18px 0 6px;
+  color: var(--accent-hi);
+  font-weight: 400;
+  font-size: 1.15rem;
+}
+.help p,
+.help li {
+  max-width: none;
+  margin: 0 0 6px;
+  color: #e3d6bf;
+  line-height: 1.35;
+}
+.help strong {
+  color: var(--fg);
+}
+.help ol,
+.help ul {
+  padding-left: 22px;
+  margin: 0;
+}
+.helpRange {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.rangeDiagram {
+  width: 160px;
+  height: 160px;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+@media (max-width: 520px) {
+  .helpRange {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
 }

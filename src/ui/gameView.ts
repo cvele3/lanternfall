@@ -71,7 +71,7 @@ export function applyAction(
   action: Action,
   animate: boolean,
 ): GameView {
-  if (view.frames.length > 0) return view
+  // An action during an animation skips the rest of it (never silently drops the input).
   const r = step(campaign, view.state, action)
   if (!r.ok) return { ...view, error: r.error.message }
   const sameTurn =
