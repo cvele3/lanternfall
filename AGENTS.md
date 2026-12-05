@@ -14,6 +14,8 @@ Original solo dice-tactics browser game named Lanternfall. React + Vite + TypeSc
 - Before a release run the audit prompt in `docs/AUDIT.md` (ideally in a fresh session) and file the report under `docs/audits/`.
 - Accessibility: `e2e/m8.spec.ts` runs axe on every screen and fails on serious/critical issues; keep it green when changing UI.
 
+- Repository: https://github.com/cvele3/lanternfall (public). Live: https://cvele3.github.io/lanternfall/. Every push to main runs CI (verify + e2e) and deploys to Pages only if it passes (.github/workflows/deploy.yml). Test the live site with `BASE_URL=https://cvele3.github.io/lanternfall/ npm run e2e`. e2e URLs must stay relative (`page.goto('./…')`) so they work under the /lanternfall/ base path.
+
 # Session routine
 1. Read docs/progress.md and docs/features.json; pick the highest-priority failing feature of the current milestone.
 2. Run `npm run verify` before changing anything.

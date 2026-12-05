@@ -136,3 +136,14 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Evidence: `npm run verify` → exit 0 (16 files, 172 tests); `npm run e2e` → 30 passed on 3 consecutive runs; npm audit 0 vulnerabilities.
 - Not covered: independent (fresh-session) audit, real screen reader, non-Chromium browsers, human playtest.
 - Status: M8.5-01, M8.5-02 VERIFIED. Next: M9 (owner to confirm repo name and public visibility).
+
+## 2026-12-05 — Session 2 (cont.): M9 GitHub Pages
+- Owner approved: repository name `lanternfall`, public.
+- Pre-publish checks: reference material never in git history; all commits authored with the GitHub noreply address; no personal data in tracked files; npm audit 0.
+- Workflows: ci.yml (reusable; verify + Playwright; uploads report on failure), deploy.yml (push to main → CI → build with VITE_BASE=/<repo>/ → deploy-pages). Actions pinned to current majors (checkout v7, setup-node v7, upload-artifact v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5).
+- Found before deploying: e2e used absolute `page.goto('/…')`, which drops the /lanternfall/ base path → made relative; whole suite verified against a local base-path build (30 passed).
+- README (play link, accessibility, development, credits with an inspiration/non-affiliation note); feedback link to GitHub issues in How to play (closes the GAG "solicit feedback" gap).
+- Repo created (public, homepage + topics); Pages build_type=workflow; pushed 8c1d6a4.
+- Evidence: GitHub run 47514077430 → success (checks/verify incl. 30 e2e on ubuntu, build, deploy). `curl` live URL → HTTP 200. `BASE_URL=https://cvele3.github.io/lanternfall/ npx playwright test` → 30 passed against the live site. Live screenshot reviewed.
+- Status: M9-01 VERIFIED, M0-03 VERIFIED (CI ran on GitHub). All features in docs/features.json now pass.
+- Open: no licence chosen (code is all-rights-reserved by default until the owner picks one); independent fresh-session audit, real screen reader, non-Chromium browsers and human playtests remain recommended.
