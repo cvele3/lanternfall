@@ -3,7 +3,9 @@ import { LANTERNFALL } from '../content/campaign'
 import { testCampaign } from '../engine/testing'
 import { playRun, seedSet, simulate, wilson } from './simulate'
 
-describe('simulator (M3)', () => {
+// These tests play complete 12-floor runs; shared CI runners are several times slower than a
+// laptop, so the 5 s default is too tight (a CI run hit 5.9 s).
+describe('simulator (M3)', { timeout: 60_000 }, () => {
   it('the bot finishes runs without illegal actions or stalls', () => {
     // playRun throws on any illegal bot action.
     for (const seed of seedSet('A', 12)) {
