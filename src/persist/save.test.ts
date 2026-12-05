@@ -111,6 +111,16 @@ describe('autosave (R-22, R-24)', () => {
     )
   })
 
+  it('refuses a stored run that is already over, even if it got into storage', () => {
+    const store = memoryStore()
+    saveRun(store, { state: playSome(3, 2), log: [], history: [] })
+    const raw = JSON.parse(store.data.get(SAVE_KEY)!)
+    for (const phase of ['won', 'lost']) {
+      store.setItem(SAVE_KEY, JSON.stringify({ ...raw, state: { ...raw.state, phase } }))
+      expect(loadRun(store, testCampaign)).toMatchObject({ kind: 'incompatible' })
+    }
+  })
+
   it('does not save finished runs', () => {
     const store = memoryStore()
     const lost = { ...playSome(3, 2), phase: 'lost' as const }
@@ -128,16 +138,24 @@ describe('autosave (R-22, R-24)', () => {
 })
 
 describe('assist settings (R-27)', () => {
-  it('default to both assists on', () => {
+  it('default to all on', () => {
     expect(loadSettings(memoryStore())).toEqual(DEFAULT_SETTINGS)
-    expect(DEFAULT_SETTINGS).toEqual({ undo: true, preview: true })
+    expect(DEFAULT_SETTINGS).toEqual({ undo: true, preview: true, motion: true })
   })
 
-  it('round-trip and tolerate garbage', () => {
+  it('round-trip and tolerate garbage field by field', () => {
     const store = memoryStore()
-    saveSettings(store, { undo: false, preview: true })
-    expect(loadSettings(store)).toEqual({ undo: false, preview: true })
-    store.setItem('lanternfall.settings', '{"undo":"yes"}')
+    saveSettings(store, { undo: false, preview: true, motion: false })
+    expect(loadSettings(store)).toEqual({ undo: false, preview: true, motion: false })
+    store.setItem('lanternfall.settings', '{"undo":"yes","preview":false}')
+    expect(loadSettings(store)).toEqual({ undo: true, preview: false, motion: true })
+    store.setItem('lanternfall.settings', '{not json')
     expect(loadSettings(store)).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('keeps earlier choices when a newer setting is missing', () => {
+    const store = memoryStore()
+    store.setItem('lanternfall.settings', '{"undo":false,"preview":true}')
+    expect(loadSettings(store)).toEqual({ undo: false, preview: true, motion: true })
   })
 })

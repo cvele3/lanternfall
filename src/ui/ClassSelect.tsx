@@ -6,15 +6,22 @@ import styles from './game.module.css'
 
 interface ClassSelectProps {
   readonly rules: ClassRules
+  /** R-29: description of the saved run a new run would replace, if any. */
+  readonly replaces: string | null
   readonly onChoose: (heroClass: ClassId | null) => void
   readonly onBack: () => void
 }
 
 /** R-17: choose one optional class at the start of a run. */
-export function ClassSelect({ rules, onChoose, onBack }: ClassSelectProps) {
+export function ClassSelect({ rules, replaces, onChoose, onBack }: ClassSelectProps) {
   return (
     <main className={styles.screen}>
       <h1 className={styles.selectTitle}>Choose your lantern-bearer</h1>
+      {replaces && (
+        <p className={styles.replaceWarning} role="note" data-testid="replace-warning">
+          Starting a new run replaces your saved run ({replaces}). Go back to continue it instead.
+        </p>
+      )}
       <ul className={styles.classGrid}>
         {CLASSES.map((c) => (
           <li key={c.id ?? 'none'}>

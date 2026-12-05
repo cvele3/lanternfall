@@ -236,6 +236,22 @@
       "passes": true
     },
     {
+      "id": "M8.5-01",
+      "milestone": "M8.5",
+      "title": "Reusable release audit prompt",
+      "acceptance": "docs/AUDIT.md covers baseline/flakiness, test integrity, traceability, independent oracles, mutation, WCAG 2.2 A/AA, GAG basic, Nielsen, docs, dependencies; report format",
+      "requirements": [],
+      "passes": true
+    },
+    {
+      "id": "M8.5-02",
+      "milestone": "M8.5",
+      "title": "Audit executed and findings fixed",
+      "acceptance": "Report in docs/audits/; every finding fixed via spec \u2192 failing test \u2192 code, or recorded as a gap with reason",
+      "requirements": ["R-27", "R-28", "R-29", "R-30"],
+      "passes": true
+    },
+    {
       "id": "M9-01",
       "milestone": "M9",
       "title": "Static deployment",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useReducer, useSyncExternalStore } from 'react'
 import type { Action, Campaign, ClassId } from '../engine'
 import {
   clearRun,
@@ -65,7 +65,7 @@ export function usePrefersReducedMotion(): boolean {
   )
 }
 
-export function useGame(campaign: Campaign, start: GameStart) {
+export function useGame(campaign: Campaign, start: GameStart, motion = true) {
   const [view, dispatch] = useReducer(makeReducer(campaign), start, (s) =>
     s.kind === 'new' ? initView(campaign, s.seed, s.heroClass) : resumeView(s.run),
   )
@@ -85,8 +85,8 @@ export function useGame(campaign: Campaign, start: GameStart) {
   }, [view.state, view.log, view.history])
 
   const act = useCallback(
-    (action: Action) => dispatch({ type: 'act', action, animate: !reducedMotion }),
-    [reducedMotion],
+    (action: Action) => dispatch({ type: 'act', action, animate: motion && !reducedMotion }),
+    [motion, reducedMotion],
   )
   const undo = useCallback(() => dispatch({ type: 'undo' }), [])
   const newRun = useCallback(
@@ -96,18 +96,41 @@ export function useGame(campaign: Campaign, start: GameStart) {
   return { view, act, undo, canUndo: canUndo(view), newRun, busy: view.frames.length > 0 }
 }
 
-/** R-27: assist switches, remembered in localStorage. */
-export function useSettings(): [Settings, (s: Settings) => void] {
-  const [settings, setSettings] = useState<Settings>(() => {
+// ---- Settings (R-27): one shared store so the title and game screens stay in sync --------
+
+let currentSettings: Settings | null = null
+const settingsListeners = new Set<() => void>()
+
+function readSettings(): Settings {
+  if (currentSettings === null) {
     try {
-      return loadSettings(browserStore())
+      currentSettings = loadSettings(browserStore())
     } catch {
-      return DEFAULT_SETTINGS
+      currentSettings = DEFAULT_SETTINGS
     }
-  })
-  const update = useCallback((s: Settings) => {
-    saveSettings(browserStore(), s)
-    setSettings(s)
-  }, [])
-  return [settings, update]
+  }
+  return currentSettings
+}
+
+function writeSettings(s: Settings) {
+  currentSettings = s
+  saveSettings(browserStore(), s)
+  if (typeof document !== 'undefined')
+    document.documentElement.dataset.motion = s.motion ? 'on' : 'off'
+  for (const l of settingsListeners) l()
+}
+
+function subscribeSettings(onChange: () => void) {
+  settingsListeners.add(onChange)
+  return () => {
+    settingsListeners.delete(onChange)
+  }
+}
+
+export function useSettings(): [Settings, (s: Settings) => void] {
+  const settings = useSyncExternalStore(subscribeSettings, readSettings, () => DEFAULT_SETTINGS)
+  useEffect(() => {
+    document.documentElement.dataset.motion = settings.motion ? 'on' : 'off'
+  }, [settings.motion])
+  return [settings, writeSettings]
 }

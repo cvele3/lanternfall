@@ -1,4 +1,4 @@
-# Lanternfall — Design Spec v0.7
+# Lanternfall — Design Spec v0.8
 
 Status: **approved by owner 2026-12-03** (plan checkpoint, manual HAC-07) · Date: 2026-12-03
 Stack: React + Vite + TypeScript (strict), static single-page app, no backend.
@@ -80,7 +80,10 @@ Each maps to a feature ID in `docs/features.json` and to a verification method.
 
 **Persistence and reproducibility**
 - R-22 WHEN any action is committed THE SYSTEM SHALL autosave the full engine state (including RNG state, log and this turn's undo history) to localStorage; reloading SHALL resume the identical state (no reroll by reload). A `?seed=` deep link starts a new run and is then removed from the address bar so a reload resumes it. A finished run (won or lost) is not resumable.
-- R-27 THE SYSTEM SHALL let the player switch undo and threat preview on or off independently (both on by default) and remember the choice.
+- R-27 THE SYSTEM SHALL let the player switch undo, threat preview and motion on or off independently (all on by default) and remember the choice. With motion off, no animation runs (WCAG 2.2.2; v0.8).
+- R-28 WHERE threat preview is enabled, IF ending the turn would reduce Health to 0 THEN the End turn control SHALL say so and require a second press to confirm (Nielsen #5; v0.8).
+- R-29 WHEN the player starts a new run while a saved run exists THE SYSTEM SHALL state that the saved run will be replaced (v0.8).
+- R-30 Information on the board SHALL NOT rely on colour alone (WCAG 1.4.1): monsters that will attack carry a "!" badge, the selected monster a full frame, attackable monsters corner brackets, the keyboard cursor white corner brackets; the cursor read-out names monsters that will hit you (v0.8).
 - R-23 THE SYSTEM SHALL start a run from a displayed seed and produce identical outcomes for identical seed + action sequences.
 - R-24 IF a save has an unknown schema version THEN THE SYSTEM SHALL refuse it with a message and offer a new run, never crash.
 
@@ -273,6 +276,7 @@ Test integrity (TST-04): spec-derived test files are changed only with a matchin
 | 6 | Autosave with RNG state (D-11) | No reroll-by-reload | Save only between floors |
 | 7 | Title Lanternfall; assists toggleable; GitHub Pages hosting | Owner decision 2026-12-03 | — |
 | 8 | Monster AI option B confirmed (D-05) | Owner decision 2026-12-03; keeps threat preview exact | Reference-style priority |
+| 14 | Motion switch, shape-coded board markers, lethal End-turn confirmation, new-run warning (v0.8) | M8.5 audit: WCAG 2.2.2 and 1.4.1 failures, Nielsen #5 | Rely on the OS reduced-motion setting and colour |
 | 13 | Input during an animation skips the rest of it; buttons are never disabled for animations (v0.7) | Disabled buttons dropped keyboard focus and inputs were silently ignored | Disable controls while animating |
 | 12 | Board keyboard cursor instead of one tab stop per tile (v0.7) | ~30 tab stops per turn; cursor also drives the preview and screen-reader descriptions | Tab through every tile |
 | 11 | Tinker's Flip costs 1 Health; Brace 1; Skirmish +4 (v0.5) | Simulator: free Flip and Brace 2 gave 80–83% vs 57% for the others | Weaker numbers only (Tinker had no numeric knob) |

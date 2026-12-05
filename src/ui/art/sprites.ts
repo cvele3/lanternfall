@@ -409,3 +409,15 @@ export function heroSprite(heroClass: string | null): Sprite {
   const map = heroClass === null ? undefined : CLOAKS[heroClass]
   return map ? recolor(HERO, map) : HERO
 }
+
+/** Threat badge: a red "!" (shape cue so threats don't rely on colour alone, WCAG 1.4.1). */
+export const THREAT_BADGE: Sprite = [
+  'kkkkk',
+  'keeek',
+  'keeek',
+  'keeek',
+  'kkekk',
+  'kkkkk',
+  'keeek',
+  'kkkkk',
+]

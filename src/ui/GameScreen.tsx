@@ -9,6 +9,7 @@ import styles from './game.module.css'
 import { LogPanel, RewardPanel, StatusPanel, TurnPanel } from './Panels'
 import { threatPreview } from './preview'
 import { randomSeed } from './seed'
+import { Toggle } from './Toggle'
 import { useGame, useSettings, type GameStart } from './useGame'
 
 const LOGO = wordSprite('LANTERNFALL')
@@ -19,33 +20,9 @@ interface GameScreenProps {
   readonly onExit: () => void
 }
 
-function Toggle({
-  label,
-  on,
-  onChange,
-  testId,
-}: {
-  label: string
-  on: boolean
-  onChange: (on: boolean) => void
-  testId: string
-}) {
-  return (
-    <button
-      type="button"
-      className={styles.toggle}
-      aria-pressed={on}
-      data-testid={testId}
-      onClick={() => onChange(!on)}
-    >
-      {label}: {on ? 'on' : 'off'}
-    </button>
-  )
-}
-
 export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
-  const { view, act, undo, canUndo, newRun, busy } = useGame(campaign, start)
   const [settings, setSettings] = useSettings()
+  const { view, act, undo, canUndo, newRun, busy } = useGame(campaign, start, settings.motion)
   const { state } = view
   const [selected, setSelected] = useState<number | null>(null)
   const selectedTarget =
@@ -103,6 +80,12 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
             on={settings.preview}
             testId="toggle-preview"
             onChange={(previewOn) => setSettings({ ...settings, preview: previewOn })}
+          />
+          <Toggle
+            label="Motion"
+            on={settings.motion}
+            testId="toggle-motion"
+            onChange={(motionOn) => setSettings({ ...settings, motion: motionOn })}
           />
           <button
             type="button"
@@ -184,6 +167,7 @@ export function GameScreen({ campaign, start, onExit }: GameScreenProps) {
               state={state}
               campaign={campaign}
               preview={hoverPreview ?? preview}
+              fatalIfEnded={preview !== null && preview.damage >= state.hero.hp}
               previewIsHover={hoverPreview !== null}
               onBrace={() => act({ type: 'USE_POWER', power: 'brace' })}
               onEmber={(target) => act({ type: 'USE_POWER', power: 'ember', target })}

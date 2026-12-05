@@ -23,6 +23,26 @@ describe('log lines', () => {
     )
   })
 
+  it('shows what the Brace removed', () => {
+    const s = buildState({
+      rows: ['...'],
+      hero: { pos: pos(1, 0) },
+      monsters: [
+        { pos: pos(0, 0), stats: { speed: 0, range: 2, attack: 4 } },
+        { pos: pos(2, 0), stats: { speed: 0, range: 2, attack: 4 } },
+      ],
+      totals: { defense: 3 },
+      heroClass: 'warden',
+    })
+    const braced = step(testCampaign, s, { type: 'USE_POWER', power: 'brace' })
+    if (!braced.ok) throw new Error(braced.error.message)
+    const r = step(testCampaign, braced.state, { type: 'END_TURN' })
+    if (!r.ok) throw new Error(r.error.message)
+    expect(describeEvents(r.events, braced.state, r.state)[0]).toBe(
+      'Test Mite, Test Mite attack: 4 + 4 = 8 Attack ÷ 3 Defense → 2 − 2 braced = 0 damage. Health 6.',
+    )
+  })
+
   it('names monsters that died this action', () => {
     const s = buildState({
       rows: ['....'],

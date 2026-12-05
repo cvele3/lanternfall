@@ -123,3 +123,16 @@ Append one entry per session. Record evidence (commands + results) for anything 
 - Evidence: `npm run verify` → exit 0 (163 tests). `npm run e2e` → 24 passed incl. 8 in m8.spec.ts: axe on title/help/class select/assign/hero turn/victory (no serious or critical), keyboard-only turn (Tab + arrows + Enter), keyboard monster selection, no horizontal overflow at 375px on 5 screens, no page scroll from log on phone, how-to-play content + Escape/focus return, reduced motion (animation none, transition 0s), victory. Screenshots reviewed (help dialog, 375px assign and hero turn).
 - Not covered: real screen-reader testing (VoiceOver/NVDA) was not done; axe is automated and partial.
 - Status: M8-01, M8-02, M5-02 VERIFIED. Remaining: M0-03 (CI) and M9-01 (Pages) — both need the GitHub repository.
+
+## 2026-12-05 — Session 2 (cont.): M8.5 final audit (owner request)
+- Wrote docs/AUDIT.md: reusable audit prompt built on the operating manual (TPL-09, TST layers, TST-04/07/08, ALG-04/12, DOC-05, SEC-09) plus WCAG 2.2, Game Accessibility Guidelines (basic) and Nielsen heuristics. Standards read from primary pages (W3C WCAG 2.2 Rec dated 12 Dec 2024; GAG basic list); snippets alone not relied on.
+- Ran it; report docs/audits/2026-12-05.md. Highlights:
+  - Independent oracles (src/engine/oracle.test.ts): monster phase 3,000 boards and paths 1,500 grids, 0 disagreements; oracle caught 6/6 planted bugs and 4 tie-break mutants the old suite missed.
+  - 25 mutants: 22 caught, 3 equivalent (reasons in report); 3 real gaps found and closed.
+  - tests/docs.test.ts: SPEC §4.8 numbers vs content (shown to fail on drift).
+  - HCI failures found and fixed (SPEC v0.8): WCAG 2.2.2 (Motion switch), WCAG 1.4.1 (shape-coded markers + read-out), Nielsen #5 (fatal End turn confirmation; new-run replace warning); How to play gains an Accessibility section.
+  - Settings now load per field (adding Motion kept existing choices); shared settings store.
+  - Existing preview e2e updated for R-28 (it now asserts the warning appears exactly when predicted damage ≥ Health).
+- Evidence: `npm run verify` → exit 0 (16 files, 172 tests); `npm run e2e` → 30 passed on 3 consecutive runs; npm audit 0 vulnerabilities.
+- Not covered: independent (fresh-session) audit, real screen reader, non-Chromium browsers, human playtest.
+- Status: M8.5-01, M8.5-02 VERIFIED. Next: M9 (owner to confirm repo name and public visibility).

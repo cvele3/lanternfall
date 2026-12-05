@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   attackOptions,
   STAT_NAMES,
@@ -84,6 +84,8 @@ interface TurnPanelProps {
   readonly preview: ThreatPreview | null
   /** True when the preview is for the hovered tile rather than the hero's tile. */
   readonly previewIsHover: boolean
+  /** R-28: ending the turn where the hero stands would be fatal (known only with the preview). */
+  readonly fatalIfEnded: boolean
 }
 
 export function TurnPanel({
@@ -97,7 +99,11 @@ export function TurnPanel({
   onEmber,
   preview,
   previewIsHover,
+  fatalIfEnded,
 }: TurnPanelProps) {
+  // R-28: the first press on a fatal End turn only arms it; any change of state disarms it.
+  const [armedFor, setArmedFor] = useState<GameState | null>(null)
+  const armed = fatalIfEnded && armedFor === state
   const option = attackOptions(state).find((o) => o.target.id === selectedTarget)
   const powerReady = !state.powerUsedThisFloor
   const canEmber =
@@ -191,12 +197,19 @@ export function TurnPanel({
       )}
       <button
         type="button"
-        className={styles.primary}
+        className={`${styles.primary} ${fatalIfEnded ? styles.danger : ''}`}
         data-testid="end-turn"
         disabled={disabled}
-        onClick={onEndTurn}
+        onClick={() => {
+          if (fatalIfEnded && !armed) setArmedFor(state)
+          else onEndTurn()
+        }}
       >
-        End turn
+        {fatalIfEnded
+          ? armed
+            ? 'Press again to end your turn and fall'
+            : 'End turn — you will fall!'
+          : 'End turn'}
       </button>
     </section>
   )

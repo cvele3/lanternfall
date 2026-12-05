@@ -7,7 +7,7 @@ export default defineConfig({
   // GitHub Pages serves the app from /<repo>/; set at M9 via VITE_BASE in the deploy workflow.
   base: process.env.VITE_BASE ?? '/',
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'],
     environment: 'node',
   },
 })

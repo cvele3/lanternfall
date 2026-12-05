@@ -175,6 +175,23 @@ export function HowToPlay({ open, campaign, onClose }: HowToPlayProps) {
       </section>
 
       <section>
+        <h3>Accessibility</h3>
+        <ul>
+          <li>Everything can be played with the keyboard alone (see below) or by touch.</li>
+          <li>
+            <strong>Motion</strong> (title screen and header) stops every animation; the game also
+            follows your system's reduce motion setting.
+          </li>
+          <li>
+            Nothing depends on colour alone: monsters that will hit you carry a <strong>!</strong>{' '}
+            badge, your selected monster gets a full frame, and the keyboard cursor reads each tile
+            aloud to screen readers.
+          </li>
+          <li>There are no time limits and no sounds. Settings are remembered.</li>
+        </ul>
+      </section>
+
+      <section>
         <h3>Keyboard</h3>
         <ul>
           <li>Tab moves between the dice, the board and the buttons.</li>

@@ -145,19 +145,25 @@ export function clearRun(store: KeyValueStore): void {
 export interface Settings {
   readonly undo: boolean
   readonly preview: boolean
+  /** WCAG 2.2.2: off stops every animation. */
+  readonly motion: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { undo: true, preview: true }
+export const DEFAULT_SETTINGS: Settings = { undo: true, preview: true, motion: true }
 
+/** Each field falls back to its default on its own, so adding a setting keeps old choices. */
 export function loadSettings(store: KeyValueStore): Settings {
+  let parsed: unknown = null
   try {
-    const parsed: unknown = JSON.parse(store.getItem(SETTINGS_KEY) ?? 'null')
-    if (isObject(parsed) && typeof parsed.undo === 'boolean' && typeof parsed.preview === 'boolean')
-      return { undo: parsed.undo, preview: parsed.preview }
+    parsed = JSON.parse(store.getItem(SETTINGS_KEY) ?? 'null')
   } catch {
     // fall through to defaults
   }
-  return DEFAULT_SETTINGS
+  const pick = (k: keyof Settings) =>
+    isObject(parsed) && typeof parsed[k] === 'boolean'
+      ? (parsed[k] as boolean)
+      : DEFAULT_SETTINGS[k]
+  return { undo: pick('undo'), preview: pick('preview'), motion: pick('motion') }
 }
 
 export function saveSettings(store: KeyValueStore, settings: Settings): void {

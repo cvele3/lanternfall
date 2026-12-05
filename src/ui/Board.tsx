@@ -14,6 +14,7 @@ import {
   MONSTERS,
   numberSprite,
   STAIRS,
+  THREAT_BADGE,
   UNKNOWN_MONSTER,
   WALL,
   type Sprite,
@@ -171,6 +172,7 @@ export function Board({
         moves,
         attacks,
         hoveredMove ? (hoverPreview?.damage ?? null) : null,
+        preview?.attackers ?? [],
       )
     : ''
 
@@ -326,6 +328,9 @@ export function Board({
                   {g.attacks && (
                     <g transform={`translate(${g.to.x * T}, ${g.to.y * T})`}>
                       <Brackets className={styles.threatBrackets} />
+                      <g data-testid={`threat-badge-${g.id}`}>
+                        <SpriteImage sprite={THREAT_BADGE} x={0} y={0} w={5 * PX} h={8 * PX} />
+                      </g>
                     </g>
                   )}
                 </g>
@@ -378,7 +383,16 @@ export function Board({
               </g>
               <HpBadge hp={m.hp} />
               {attackable && !selected && <Brackets className={styles.bracketsTarget} />}
-              {selected && <Brackets className={styles.bracketsSelected} />}
+              {selected && (
+                <rect
+                  className={styles.selectedFrame}
+                  data-testid={`selected-frame-${m.id}`}
+                  x={PX / 2}
+                  y={PX / 2}
+                  width={T - PX}
+                  height={T - PX}
+                />
+              )}
             </g>
           )
         })}
@@ -430,6 +444,7 @@ function describeTile(
   moves: ReadonlyMap<string, number>,
   attacks: ReadonlyMap<number, ReturnType<typeof attackOptions>[number]>,
   damageIfEnded: number | null,
+  attackers: readonly number[],
 ): string {
   const parts = [
     `${place(p)[0]!.toUpperCase()}${place(p).slice(1)}: ${TILE_NAME[state.grid.tiles[p.y * state.grid.width + p.x] ?? 'floor']}`,
@@ -449,6 +464,7 @@ function describeTile(
               : ''),
     )
   }
+  if (m && attackers.includes(m.id)) parts.push('will hit you if you end your turn now')
   const cost = moves.get(key(p))
   if (cost !== undefined) parts.push(`move here for ${cost} Speed`)
   if (damageIfEnded !== null) parts.push(`ending here: ${damageIfEnded} damage`)

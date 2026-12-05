@@ -619,3 +619,32 @@ button:disabled {
     justify-items: center;
   }
 }
+
+.selectedFrame {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+.danger {
+  background: #b0483c;
+  color: #fff3e8;
+  box-shadow:
+    0 calc(-1 * var(--px)) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink),
+    calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    inset 0 calc(-1 * var(--px)) 0 0 #7a2a22,
+    inset 0 var(--px) 0 0 #e07a6c;
+}
+.danger:hover:not(:disabled) {
+  background: #c85a4c;
+}
+
+.replaceWarning {
+  max-width: 60ch;
+  margin: -8px auto 20px;
+  padding: 8px 12px;
+  text-align: center;
+  color: #ffd2c8;
+  background: #3a1a14;
+}

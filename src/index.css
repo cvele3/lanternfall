@@ -161,3 +161,11 @@ img {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* WCAG 2.2.2: the Motion switch stops every animation and transition. */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}

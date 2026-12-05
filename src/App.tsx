@@ -9,7 +9,8 @@ import { ClassSelect } from './ui/ClassSelect'
 import { GameScreen } from './ui/GameScreen'
 import { HowToPlay } from './ui/HowToPlay'
 import { randomSeed } from './ui/seed'
-import { browserStore, type GameStart } from './ui/useGame'
+import { Toggle } from './ui/Toggle'
+import { browserStore, useSettings, type GameStart } from './ui/useGame'
 
 /**
  * `?seed=123` starts a new reproducible run (sharing, debugging, e2e tests);
@@ -50,6 +51,7 @@ export default function App() {
   const [saved, setSaved] = useState<LoadResult>(() => loadRun(browserStore(), LANTERNFALL))
   const [screen, setScreen] = useState<Screen>(() => initialScreen(saved))
   const [helpOpen, setHelpOpen] = useState(false)
+  const [settings, setSettings] = useSettings()
 
   const toTitle = () => {
     setSaved(loadRun(browserStore(), LANTERNFALL))
@@ -65,6 +67,11 @@ export default function App() {
     return (
       <ClassSelect
         rules={LANTERNFALL.classRules}
+        replaces={
+          saved.kind === 'ok'
+            ? `floor ${saved.run.state.floor + 1}, ${classInfo(saved.run.state.heroClass).name}`
+            : null
+        }
         onChoose={(heroClass) =>
           setScreen({
             kind: 'game',
@@ -125,6 +132,12 @@ export default function App() {
         How to play
       </button>
       <HowToPlay open={helpOpen} campaign={LANTERNFALL} onClose={() => setHelpOpen(false)} />
+      <Toggle
+        label="Motion"
+        on={settings.motion}
+        testId="toggle-motion"
+        onChange={(motion) => setSettings({ ...settings, motion })}
+      />
     </main>
   )
 }

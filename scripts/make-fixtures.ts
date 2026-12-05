@@ -34,6 +34,31 @@ const victory: GameState = {
   dice: [6, 6, 6],
 }
 
+// Floor 1, the hero's turn with 1 Health and Defense 2, a Cinder Mite (Attack 6) adjacent:
+// ending the turn now would be fatal.
+const firstGrid = parseGrid(LANTERNFALL.floors[0]!.rows)
+const firstStairs = posOf(firstGrid, firstGrid.tiles.indexOf('stairs'))
+const mite = LANTERNFALL.monsters['mite']!
+const lethal: GameState = {
+  ...base,
+  phase: 'hero',
+  hero: { ...base.hero, pos: firstStairs, hp: 1 },
+  monsters: [
+    {
+      ...mite,
+      id: 1,
+      type: 'mite',
+      pos: { x: firstStairs.x - 1, y: firstStairs.y },
+      maxHp: mite.hp,
+    },
+  ],
+  nextMonsterId: 2,
+  dice: [1, 1, 1],
+  totals: { speed: 2, attack: 2, defense: 2, range: 2 },
+  speedLeft: 0,
+  attackLeft: 0,
+}
+
 const store = new Map<string, string>()
 const kv: KeyValueStore = {
   getItem: (k) => store.get(k) ?? null,
@@ -48,3 +73,12 @@ saveRun(
 if (loadRun(kv, LANTERNFALL).kind !== 'ok') throw new Error('fixture does not load')
 writeFileSync('e2e/fixtures/victory-save.json', store.get(SAVE_KEY)!)
 console.log('wrote e2e/fixtures/victory-save.json')
+
+saveRun(
+  kv,
+  { state: lethal, log: [{ id: 1, text: 'Fixture: one hit from death.' }], history: [] },
+  new Date(0),
+)
+if (loadRun(kv, LANTERNFALL).kind !== 'ok') throw new Error('lethal fixture does not load')
+writeFileSync('e2e/fixtures/lethal-save.json', store.get(SAVE_KEY)!)
+console.log('wrote e2e/fixtures/lethal-save.json')

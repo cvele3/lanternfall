@@ -11,6 +11,7 @@ Original solo dice-tactics browser game named Lanternfall. React + Vite + TypeSc
 - Balance changes: compare paired on the same seed set, then confirm on a held-out set (SPEC §7). Monster stats: src/content/monsters.ts; floors: src/content/floors.ts.
 - Lint (`.oxlintrc.json`) forbids `src/engine`, `src/content`, `src/sim` from importing react, react-dom, `ui/` or `persist/`.
 - Prettier ignores all `*.md` files and `e2e/fixtures` on purpose; keep docs hand-formatted.
+- Before a release run the audit prompt in `docs/AUDIT.md` (ideally in a fresh session) and file the report under `docs/audits/`.
 - Accessibility: `e2e/m8.spec.ts` runs axe on every screen and fails on serious/critical issues; keep it green when changing UI.
 
 # Session routine

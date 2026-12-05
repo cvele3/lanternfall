@@ -8,6 +8,8 @@ async function assignInOrder(page: Page) {
   await expect(page.getByTestId('turn-panel')).toBeVisible()
 }
 
+const hp = (status: string) => Number(/(\d+)\/\d+/.exec(status)![1])
+
 test.describe('autosave, undo and threat preview (M7)', () => {
   test('reloading mid-turn resumes the identical state (R-22)', async ({ page }) => {
     await page.goto('/?seed=1')
@@ -86,7 +88,11 @@ test.describe('autosave, undo and threat preview (M7)', () => {
       await expect(page.getByTestId('preview-line')).toContainText('If you end your turn here')
       const predicted = await page.getByTestId('threat-preview').getAttribute('data-damage')
       const before = await page.getByTestId('log').locator('li').count()
-      await page.getByTestId('end-turn').click()
+      const end = page.getByTestId('end-turn')
+      const fatal = (await end.innerText()).includes('you will fall')
+      expect(fatal).toBe(Number(predicted) >= hp(await page.getByTestId('status').innerText()))
+      await end.click()
+      if (fatal) await end.click() // R-28: a fatal End turn needs a second press
       await expect(page.getByTestId('dice-tray').or(page.getByTestId('game-over'))).toBeVisible()
       const newLines = (await page.getByTestId('log').locator('li').allInnerTexts()).slice(before)
       const attackLine = newLines.find((l) => /damage|No monster can reach you/.test(l))!
